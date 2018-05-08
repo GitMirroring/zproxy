@@ -257,14 +257,17 @@ function zclock {
 
 
 ########################################
-pwd_old="$PWD"
-print_c 1 "Aggiornamento di $PROG ..."
 
+init_colors
+
+pwd_old="$PWD"
+header_box "Installazione di $PROG"
+print_c 0 ""
 cd /tmp
 
 wget -T $max_waiting "$url_update"
     
-print_c 1 "Installazione di $PROG in /usr/local/bin/"
+print_c 4 "Installazione di $PROG in /usr/local/bin/ ..."
 archive="${url_update##*\/}"
 tar -xzf "$archive"
 
