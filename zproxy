@@ -46,9 +46,6 @@ max_waiting=40
     
 url_update="http://git.savannah.nongnu.org/cgit/zproxy.git/snapshot/zproxy-0.1.tar.gz"
 
-ck_proxy_url="http://inventati.org/zoninoz/html/index.php"
-#ck_proxy_url="https://savannah.nongnu.org"
-
 update=false
 help=false
 disable_proxy=false
