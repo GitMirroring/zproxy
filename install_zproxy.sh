@@ -268,6 +268,8 @@ print_c 1 "Installazione di $PROG in /usr/local/bin/"
 archive="${url_update##*\/}"
 tar -xzf "$archive"
 
+rm -f "$archive"
+
 cd "${archive%.tar.gz}"
 chmod +x $prog
 
