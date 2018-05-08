@@ -524,6 +524,7 @@ function new_ip_proxy {
 
 	    if check_speed "$ip_server_url"
 	    then
+		print_c 4 "\nProxy attivato: $http_proxy"
 		break
 
 	    elif [ ! -s "$path_tmp/proxy_list.txt" ]
@@ -542,7 +543,6 @@ function new_ip_proxy {
 
     export LANG="$user_lang"
     export LANGUAGE="$user_language"
-    print_c 4 "\nProxy attivato: $http_proxy"
 }
 
 function update_prog {
