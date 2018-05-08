@@ -144,19 +144,19 @@ function init_colors {
 function print_c {
     case "$1" in
 	1)
-	    echo -n -e '\e[1;32m' #verde
+	    echo -ne '\e[1;32m' #verde
 	    ;;
 	2)
-	    echo -n -e '\e[1;33m' #giallo
+	    echo -ne '\e[1;33m' #giallo
 	    ;;	
 	3)
-	    echo -n -e '\e[1;31m' #rosso
+	    echo -ne '\e[1;31m' #rosso
 	    ;;	
 	4)
-	    echo -n -e "$BBlue"
+	    echo -ne "$BBlue"
     esac
-    echo -n -e "$2\n"
-    echo -n -e "${Color_Off}"
+    echo -ne "$2\n"
+    echo -ne "${Color_Off}"
 }
 
 function separator {
@@ -169,7 +169,7 @@ function separator {
     echo -ne "${BBlue}"
     for column in $(seq 1 $COLUMNS)
     do
-	echo -n -e "$1"
+	echo -ne "$1"
     done
     #\e[1;34m
 
@@ -386,12 +386,10 @@ function get_proxy {
     declare -n ref_address="$1"
     declare -n ref_type="$2"
     local regex=$(tr ' ' '|' <<< "${proxy_types[*]}")
-    echo "$regex"
     
     local max=$(wc -l < "$path_tmp/proxy_list.txt")
     local proxy_line=$(grep -P "($regex)" "$path_tmp/proxy_list.txt" |head -n1)
 
-    
     [[ "$proxy_line" =~ Anonymous ]] && ref_type="Anonymous"
     [[ "$proxy_line" =~ Transparent ]] && ref_type="Transparent"
     [[ "$proxy_line" =~ Elite ]] && ref_type="Elite"
@@ -402,6 +400,7 @@ function get_proxy {
 function del_proxy {
     local proxy_address="$1"
     local proxy_type="$2"
+
     if [ -s "$path_tmp/proxy_list.txt" ]
     then
 	grep -v "${proxy_address}:${proxy_type}" "$path_tmp/proxy_list.txt" >"$path_tmp/proxy_list.temp"
@@ -514,18 +513,25 @@ function new_ip_proxy {
 	then
 	    get_proxy_list
 	fi
+
 	get_proxy proxy_address proxy_type
-	
-	set_proxy "$proxy_address"
 
-	print_c 0 "Proxy: $http_proxy ($proxy_type)\n"
-	
-	del_proxy "$proxy_address" "$proxy_type"
-
-	if check_speed "$ip_server_url"
+	if [ -n "$proxy_address" ]
 	then
-	    break
+	    set_proxy "$proxy_address"
+	    print_c 0 "Proxy: $http_proxy ($proxy_type)\n"
+	    del_proxy "$proxy_address" "$proxy_type"
 
+	    if check_speed "$ip_server_url"
+	    then
+		break
+
+	    elif [ ! -s "$path_tmp/proxy_list.txt" ]
+	    then
+		print_c 3 "Proxy attualmente non disponibile: proxy disattivato"
+		break
+	    fi
+	    
 	elif [ ! -s "$path_tmp/proxy_list.txt" ]
 	then
 	    print_c 3 "Proxy attualmente non disponibile: proxy disattivato"
