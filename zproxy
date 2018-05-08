@@ -37,11 +37,11 @@ proxy_list_sources=(
 )
 
 PROG=$(tr a-z A-Z <<< "$prog")
-path_prog="$HOME/$prog"
-path_tmp="$HOME/$prog"
+path_prog="$HOME/.$prog"
+path_tmp="$path_prog"
 mkdir -p "$path_prog"
 #proxy_types=( Transparent )
-credentials="$HOME/${prog}/.credenziali_router.txt"
+credentials="$path_prog/.credenziali_router.txt"
 max_waiting=40
     
 url_update="http://git.savannah.nongnu.org/cgit/zproxy.git/snapshot/zproxy-1.0.tar.gz"
