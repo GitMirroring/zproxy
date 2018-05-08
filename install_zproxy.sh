@@ -39,7 +39,7 @@ mkdir -p "$path_prog"
 credentials="$HOME/${prog}/.credenziali_router.txt"
 max_waiting=40
     
-url_update="http://git.savannah.nongnu.org/cgit/zproxy.git/snapshot/zproxy-0.1.tar.gz"
+url_update="http://git.savannah.nongnu.org/cgit/zproxy.git/snapshot/zproxy-1.0.tar.gz"
 
 update=false
 help=false
