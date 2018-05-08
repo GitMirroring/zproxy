@@ -284,6 +284,8 @@ function new_ip_router {
 	USER=$(awk '{print $1}' "$credentials")
 	PASSWD=$(awk '{print $2}' "$credentials")
 
+	my_ip
+	
 	print_c 1 "Cambio indirizzo IP..."
 	wget --http-passwd=$PASSWD    \
 	     --http-user=$USER        \
@@ -296,6 +298,7 @@ function new_ip_router {
 	     192.168.0.1/cgi-bin/statusprocess.exe \
 	     -O- &>/dev/null
 	echo
+	my_ip
     else
 	print_c 3 "Funzione di cambio indirizzo IP (riconnessione del router) disattivata: non esiste il file di configurazione $credentials"
     fi
