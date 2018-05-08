@@ -298,6 +298,7 @@ function new_ip_router {
 	     192.168.0.1/cgi-bin/statusprocess.exe \
 	     -O- &>/dev/null
 	echo
+	
 	my_ip
     else
 	print_c 3 "Funzione di cambio indirizzo IP (riconnessione del router) disattivata: non esiste il file di configurazione $credentials"
@@ -336,8 +337,9 @@ function _ip_adress {
 	
 	grep "${proxy_regex}" "$path_tmp/proxy_page.html" -B1  |
 	    grep href |
-	    sed -r "s|.+>([^>]+)</a>([^<]+)<.+|\1\2:$proxy_type|g"  >> "$path_tmp/proxy_list.txt"	
+	    sed -r "s|.+>([^>]+)</a>([^<]+)<.+|\1\2:$proxy_type|g"  >> "$path_tmp/proxy_list.txt"
     done
+    cat "$path_tmp/proxy_list.txt"	
 }
 
 
