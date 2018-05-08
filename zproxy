@@ -532,9 +532,8 @@ function new_ip_proxy {
 		break
 	    fi
 	    
-	elif [ ! -s "$path_tmp/proxy_list.txt" ]
-	then
-	    print_c 3 "Proxy attualmente non disponibile: proxy disattivato"
+	else
+	    print_c 3 "Tipo di proxy attualmente non disponibile: proxy disattivato"
 	    break
 	fi
     done
