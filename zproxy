@@ -548,13 +548,13 @@ function new_ip_proxy {
 
 function update_prog {
     local pwd_old="$PWD"
-    print_c 1 "Aggiornamento di $PROG ..."
+    header_box "Aggiornamento di $PROG ..."
     
     cd /tmp
 
     wget -T $max_waiting "$url_update"
 
-    print_c 1 "Installazione di $PROG in /usr/local/bin/"
+    print_c 4 "Installazione di $PROG in /usr/local/bin/ ..."
     archive="${url_update##*\/}"
     tar -xzf "$archive"
 
