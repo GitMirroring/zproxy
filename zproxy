@@ -31,8 +31,40 @@
 #prog=`basename $0`
 
 prog="zproxy"
-path_chrome="/usr/bin"
-unset http_proxy
+proxy_list_sources=(
+    https://ip-adress.com/proxy_list/
+    http://proxy-list.org/en/index.php
+)
+
+PROG=$(tr a-z A-Z <<< "$prog")
+path_prog="$HOME/$prog"
+path_tmp="$HOME/$prog"
+mkdir -p "$path_prog"
+#proxy_types=( Transparent )
+credentials="$HOME/${prog}/.credenziali_router.txt"
+max_waiting=40
+    
+url_update="http://git.savannah.nongnu.org/cgit/zproxy.git/snapshot/zproxy-0.1.tar.gz"
+
+ck_proxy_url="http://inventati.org/zoninoz/html/index.php"
+#ck_proxy_url="https://savannah.nongnu.org"
+
+update=false
+help=false
+disable_proxy=false
+transparent=false
+anonymous=false
+elite=false
+reconnect=false
+ip=false
+
+user_agent="Mozilla/5.0 (X11; Linux x86_64; rv:52.0) Gecko/20100101 Firefox/52.0"
+user_lang="$LANG"
+user_language="$LANGUAGE"
+prog_lang='en_US.UTF-8:en'
+
+ip_server_url='http://indirizzo-ip.com/ip.php'
+
 
 #### layout
 
@@ -132,12 +164,19 @@ function print_c {
 
 function separator {
 	#COLUMNS=$( tput cols ) 2>/dev/null
-    if [ -z "$COLUMNS" ]; then 
+    if [ -z "$COLUMNS" ]
+    then 
 	COLUMNS=50
     fi
-    echo -n -e "${BBlue}"
-    for column in `seq 1 $COLUMNS`; do echo -n -e "$1" ; done #\e[1;34m
-    echo -n -e "${Color_Off}"
+
+    echo -ne "${BBlue}"
+    for column in $(seq 1 $COLUMNS)
+    do
+	echo -n -e "$1"
+    done
+    #\e[1;34m
+
+    echo -ne "${Color_Off}"
 }
 
 
@@ -146,36 +185,49 @@ function separator- {
 }
 
 function fclear {
-	#echo -n -e "\e[0;37m\e[40m\ec"
-	#echo -n -e "\ec\e[37m\e[40m\e[J"
+    #echo -n -e "\e[0;37m\e[40m\ec"
+    #echo -n -e "\ec\e[37m\e[40m\e[J"
     echo -n -e "\ec${White}${On_Black}\e[J"
 }
 
 function cursor {
-    stato=$1
+    local stato=$1
     case $stato in
 	off)
-	    echo -e -n "\033[?30;30;30c" ;;
+	    echo -e -n "\033[?30;30;30c"
+	    ;;
 	on)
-	    echo -e -n "\033[?0;0;0c" ;;
+	    echo -e -n "\033[?0;0;0c"
+	    ;;
     esac
 }
 
-function header { # $1=label ; $2=colors ; $3=header pattern
-	# echo -n -e "\e[1;34m $1 ${Color_Off}\n"
-    text="$1"
-    length_text=$(( ${#text}+2 ))
+function header {
+    ## $1=label ; $2=colors ; $3=header pattern
 
-    hpattern="$3"
+    # echo -n -e "\e[1;34m $1 ${Color_Off}\n"
+    local text="$1"
+    local length_text=$(( ${#text}+2 ))
+    local hpattern="$3"
+    
     [ -z "$hpattern" ] && hpattern=" "
-    echo -n -e "${2}"
-    for column in `seq 1 $COLUMNS`; do
-	echo -n -e "$hpattern" 
+    echo -ne "$2"
+
+    for column in `seq 1 $COLUMNS`
+    do
+	echo -ne "$hpattern" 
     done 
-    if [ ! -z "$length_text" ] && [ ! -z "$COLUMNS" ] && (( $length_text<=$COLUMNS )); then
-	echo -n -e "\r$text${Color_Off}\n"
-    elif [ ! -z "$length_text" ] && [ ! -z "$COLUMNS" ]; then
-	echo -n -e "\r${text:0:$COLUMNS}${Color_Off}${text:$COLUMNS}\n"
+
+    if [ -n "$length_text" ] &&
+	   [ -n "$COLUMNS" ]
+    then
+	if (( $length_text<=$COLUMNS ))
+	then
+	    echo -ne "\r$text${Color_Off}\n"
+
+	else
+	    echo -ne "\r${text:0:$COLUMNS}${Color_Off}${text:$COLUMNS}\n"
+	fi
     fi
 }
 
@@ -216,48 +268,37 @@ function zclock {
 
 
 
-## INIT
-declare -A list_proxy_url
 
-function init {
-    PROG=`echo $prog | tr a-z A-Z`
-    path_prog="$HOME/$prog"
-    mkdir -p "$path_prog"
-	#proxy_types=( Transparent )
-    credentials="$HOME/${prog}/.credenziali_router.txt"
-    max_waiting=40
-    
-    url_update="http://inventati.org/zoninoz/html/upload/files/zproxy"
-
-    proxy_server="ip_adress"
-    list_proxy_url["ip_adress"]="http://zoninoz.hol.es" #www.ip-adress.com/proxy_list/"
-    list_proxy_url["proxy_list"]="http://proxy-list.org/en/index.php"
-
-    ck_proxy_url="http://inventati.org/zoninoz/html/index.php"
-	#ck_proxy_url="https://savannah.nongnu.org"
-    
-    unset h r u d dff t a e ff ffox rff c dc chromium ip
-    init_colors
-}
-
-## procedure
 
 function my_ip {
-    myip=`wget -q -O - checkip.dyndns.org|sed -e 's/.*Current IP Address: //' -e 's/<.*$//'`
-    echo "Indirizzo IP: $myip"
+    # myip=$(wget -qO- \
+    # 		checkip.dyndns.org |
+    # 		  sed -e 's/.*Current IP Address: //' -e 's/<.*$//')
+
+    
+    print_c 4 "Indirizzo IP:"
+    wget -qO- "$ip_server_url"
     echo
 }
 
+
 function new_ip_router {
-    if [ -f $credentials ]; then
-	USER=`cat "$credentials" |awk '{ print($1) }'`
-	PASSWD=`cat "$credentials" |awk '{ print($2) }'`
+    if [ -s $credentials ]
+    then
+	USER=$(awk '{print $1}' "$credentials")
+	PASSWD=$(awk '{print $2}' "$credentials")
 
 	print_c 1 "Cambio indirizzo IP..."
-	wget --http-passwd=$PASSWD --http-user=$USER 192.168.0.1/stanet.stm  -O - &>/dev/null
-		#my_ip
-	wget --http-passwd=$PASSWD --http-user=$USER --post-data="disconnect=1" 192.168.0.1/cgi-bin/statusprocess.exe -O - &>/dev/null
-		#my_ip
+	wget --http-passwd=$PASSWD    \
+	     --http-user=$USER        \
+	     192.168.0.1/stanet.stm   \
+	     -O- &>/dev/null
+
+	wget --http-passwd=$PASSWD       \
+	     --http-user=$USER           \
+	     --post-data="disconnect=1"  \
+	     192.168.0.1/cgi-bin/statusprocess.exe \
+	     -O- &>/dev/null
 	echo
     else
 	print_c 3 "Funzione di cambio indirizzo IP (riconnessione del router) disattivata: non esiste il file di configurazione $credentials"
@@ -265,276 +306,264 @@ function new_ip_router {
 
 }
 
-function new_ip_proxy {
-    [ ! -f "$path_prog/proxy_${proxy_types[0]}.txt" ] && update_proxy
-    num=`wc -l "$path_prog/proxy_${proxy_types[0]}.txt" | awk '{ print($1) }'`
-    newproxy=`cat "$path_prog/proxy_${proxy_types[0]}.txt" | sed -n "${num}p"`
-    no_proxy
-    export http_proxy="$newproxy"
-    print_c 1 "Proxy ${proxy_type} attivato: $http_proxy"
+function unset_proxy {
+    unset http_proxy https_proxy
+    export http_proxy https_proxy
 }
 
-function no_proxy {
-    unset http_proxy
-    export http_proxy
+function set_proxy {
+    export http_proxy="$1"
+    export https_proxy=$http_proxy
 }
 
-function _firefox_noproxy {
-    firefox_pref="user_pref(\"network.proxy.type\", 1);"
-    sed -i "s/${firefox_pref}//g" $HOME/.mozilla/firefox/*.default/prefs.js
-}
-
-function save_ffprefs {
-    if [ ! -d "$path_prog/ripristino" ]; then
-	mkdir -p "$path_prog/ripristino"
-	
-	ls  $HOME/.mozilla/firefox/*.default/prefs.js | while read file1; do
-	    file=${file1//default\/prefs.js/default_prefs.js}
-	    file=${file##*\/}
-	    cp $file1 "$path_prog/ripristino/$file"
-	    echo "cp $file1 $path_prog/ripristino/$file"
-	done
-	echo
-	print_c 1 "Le preferenze di Firefox sono state salvate in $path_prog/ripristino/ per consentirne un eventuale ripristino con il seguente comando: $prog -rff"
-	echo
-    fi
-}
-
-function restore_ffprefs {
-    if [ -d "$path_prog/ripristino" ]; then
-	ls  $path_prog/ripristino/ | while read file1; do
-	    file=${file1#${path_prog}\/ripristino\/}
-	    file="$HOME/.mozilla/firefox/${file}"
-	    file=${file//default_prefs.js/default\/prefs.js}
-	    cp $path_prog/ripristino/$file1 $file
-	    echo "cp $path_prog/ripristino/$file1 $file"
-	done
-	echo
-	print_c 1 "Le preferenze di Firefox sono state ripristinate da $path_prog/ripristino/"
-	echo
-	rm -r "$path_prog/ripristino"
-    else
-	print_c 3 "Impossibile il ripristino delle preferenze di Firefox: la directory $path_prog/ripristino/ è inesistente"
-    fi
-}
-
-function _proxy {
-    
-    if [ -f "$path_prog/proxy_${proxy_types[0]}.txt" ]; then
-	num=`wc -l "$path_prog/proxy_${proxy_types[0]}.txt" | awk '{ print($1) }'`
-	newproxy=`cat $path_prog/proxy_${proxy_types[0]}.txt | sed -n "${num}p"`
-    else
-	update_proxy
-    fi
-}
-
-
-function _firefox {
-    save_ffprefs
-    
-    update_proxy
-    
-    ip=${newproxy%:*}
-    port=${newproxy#*:}
-    _proxy_http="user_pref(\"network.proxy.http\", \"$ip\");"
-    _proxy_http_port="user_pref(\"network.proxy.http_port\", $port);"
-    _proxy_type="user_pref(\"network.proxy.type\", 1);"
-    
-
-    ls $HOME/.mozilla/firefox/*.default/prefs.js | while read file; do
-	for key in 'proxy.http\"' 'network.proxy.http_port' 'network.proxy.type' ; do
-	    
-	    firefox_pref=`cat $file |grep $key`
-			#echo $key
-	    case $key in
-		'proxy.http\"')
-		    new_pref="$_proxy_http"
-					#echo new_pref="$_proxy_http"
-		    
-		    ;;
-		'network.proxy.http_port')
-		    new_pref="$_proxy_http_port"
-					#echo new_pref="$_proxy_http_port"
-		    
-		    ;;
-		'network.proxy.type')
-		    new_pref="$_proxy_type"
-					#echo new_pref="$_proxy_type"
-		    if [ "$firefox_pref" != "user_pref(\"network.proxy.type\", 1);" ] && [ -z $ff_prefs ]; then 
-			touch $path_prog/.ff_noproxy
-		    fi
-		    ;;
-	    esac
-			#echo firefox_pref=$firefox_pref
-	    if [ -z "${firefox_pref}" ]; then
-		echo ${new_pref} >> $file
-	    else
-		sed -i "s/${firefox_pref}/${new_pref}/g" $file
-		
-				#text=`cat $file`
-				#echo "${text//${firefox_pref}/${new_pref}}" > $file
-	    fi
-	done
-    done
-}
-
-function noproxy {
-    unset http_proxy
-    export http_proxy
-}
-
-
-## servizi che offrono liste di proxy
-function ip_adress {
+## servizi proxy:
+function _ip_adress {
+    local proxy_regex
     ## ip-adress.com
-    
-    for proxy_type in ${proxy_types[*]}; do
-	cat "$path_prog/proxy.tmp"|grep "Proxy_Details" |grep "${proxy_type}" >> "$path_prog/proxy2.tmp"
-    done
 
-    max=`wc -l "$path_prog/proxy2.tmp" | awk '{ print($1) }'`
-    
-    string_line=`cat "$path_prog/proxy2.tmp" |sed -n "${line}p"`
-    
-    proxy="${string_line#*Proxy_Details\/}"
-    [ "$proxy" != "${proxy%:Anonymous*}" ] && proxy_type="Anonymous"
-    [ "$proxy" != "${proxy%:Transparent*}" ] && proxy_type="Transparent"
-    [ "$proxy" != "${proxy%:Elite*}" ] && proxy_type="Elite"
-    proxy="${proxy%:${proxy_type}*}"
+    for proxy_type in ${proxy_types[*]}
+    do
+	case "$proxy_type" in
+	    Transparent)
+		proxy_regex='<td>transparent'
+		;;
+	    Anonymous)
+		proxy_regex='<td>anonymous'
+		;;
+	    Elite)
+		proxy_regex='<td>highly-anonymous'
+		;;
+	esac
+	
+	grep "${proxy_regex}" "$path_tmp/proxy_page.html" -B1  |
+	    grep href |
+	    sed -r "s|.+>([^>]+)</a>([^<]+)<.+|\1\2:$proxy_type|g"  >> "$path_tmp/proxy_list.txt"	
+    done
 }
 
-function proxy_list {
+
+function _proxy_list {
+    #### attualmente non ancora integrata nel più recente sistema
     ## proxy-list.org
-    for proxy_type in ${proxy_types[*]}; do
-	html=$(cat  "$path_prog/proxy.tmp" | grep -B 4 "${proxy_type}" |grep class)
+    
+    for proxy_type in ${proxy_types[*]}
+    do
+	html=$(grep -B 4 "${proxy_type}" "$path_tmp/proxy_page.html" |grep class)
     done
-    n=$(( $(wc -l <<< "$html")/4 ))
-    proxy_type=$(sed -n $(( ${line}*4 ))p <<< "$html")
-    proxy_type="${proxy_type%%'</'*}"
-    proxy_type="${proxy_type##*>}"
+    ## da fare:
+    ## sostituire $html con "$path_tmp"/proxy_list.txt: accodare in modo uniforme questi proxy con quelli dell'altro servizio
+    
 
-    proxy=$(sed -n $(( ${line}*4-3 ))p <<< "$html")
-    proxy="${proxy#*proxy\">}"
-    proxy="${proxy%<*}"
+    ## get_proxy proxy:
+    ##
+    # n=$(( $(wc -l <<< "$html")/4 ))
+    # proxy_type=$(sed -n $(( ${line}*4 ))p <<< "$html")
+    # proxy_type="${proxy_type%%'</'*}"
+    # proxy_type="${proxy_type##*>}"
+
+    # proxy=$(sed -n $(( ${line}*4-3 ))p <<< "$html")
+    # proxy="${proxy#*proxy\">}"
+    # proxy="${proxy%<*}"
 }
 
-function update_proxy {
-    maxspeed=0
-    minspeed=25
-    unset close unreached speed ptypes
-    rm -f "$path_prog/proxy.tmp"
-    #proxy_types=( "Transparent" "Anonymous" "Elite" )
-    while true; do
-	unset proxy
-	#### tipi di proxy: Anonymous Transparent Elite
-	if [ -z "${proxy_types[*]}" ]; then
-	    proxy_types=( "Transparent" )
-	fi
-	ptypes="${proxy_types[*]}"
-	print_c 1 "Aggiorna proxy (${ptypes// /, }):"
-	old=$http_proxy
+function get_proxy_list {
+    wget -q -t 1 -T 20                              \
+	 --user-agent="$user_agent"                 \
+	 ${proxy_list_sources[0]}                   \
+	 -O "$path_tmp/proxy_page.html"             \
+	 -o /dev/null
+
+    print_c 4 "Ricerca lista proxy $proxy_server: ${list_proxy_url[$proxy_server]}"
+
+
+    if [ -s "$path_tmp/proxy_page.html" ]
+    then
+	_ip_adress
+    else
+	print_c 3 "Proxy non disponibili, riprovo più tardi"
+	break
+    fi
+}
+
+function get_proxy {
+    declare -n ref_address="$1"
+    declare -n ref_type="$2"
+    local regex=$(tr ' ' '|' <<< "${proxy_types[*]}")
+    echo "$regex"
+    
+    local max=$(wc -l < "$path_tmp/proxy_list.txt")
+    local proxy_line=$(grep -P "($regex)" "$path_tmp/proxy_list.txt" |head -n1)
+
+    
+    [[ "$proxy_line" =~ Anonymous ]] && ref_type="Anonymous"
+    [[ "$proxy_line" =~ Transparent ]] && ref_type="Transparent"
+    [[ "$proxy_line" =~ Elite ]] && ref_type="Elite"
+    
+    ref_address="${proxy_line%:${ref_type}*}"
+}
+
+function del_proxy {
+    local proxy_address="$1"
+    local proxy_type="$2"
+    if [ -s "$path_tmp/proxy_list.txt" ]
+    then
+	grep -v "${proxy_address}:${proxy_type}" "$path_tmp/proxy_list.txt" >"$path_tmp/proxy_list.temp"
+	mv "$path_tmp/proxy_list.temp" "$path_tmp/proxy_list.txt"
+    fi
+}
+
+function check_speed {
+    ## $1 == url to test
+    local maxspeed=0
+    local minspeed=25
+    local num_speed type_speed speed
+
+    print_c 2 "\nTest velocità di download:"
+
+    i=0
+    while ((i<3))
+    do
+	i=${#speed[*]}
+	#speed[$i]=$(wget -t 1 -T 60 -O /dev/null "http://indirizzo-ip.com/ip.php" 2>&1 | grep '\([0-9.]\+ [KM]B/s\)' )
+	#speed[$i]=$(wget -t 1 -T $max_waiting -O /dev/null "$url_in" 2>&1 | grep '\([0-9.]\+ [KM]B/s\)' )
+
+	wget -t 1 -T $max_waiting              \
+	     --user-agent="$user_agent"        \
+	     -O /dev/null                      \
+	     "$1"                              \
+	     -o "$path_tmp"/speed-test-proxy
+
+	speed[$i]=$(grep '\([0-9.]\+ [KM]B/s\)' "$path_tmp"/speed-test-proxy)
 	
-	noproxy
-	line=1
-	while [ -z "$proxy" ] ; do		
-	    if [ ! -f "$path_prog/proxy.tmp" ]; then
-		wget -q -t 1 -T 20 --post-data="cmd=pr0xylist" --user-agent="Anonimo" ${list_proxy_url[$proxy_server]} -O "$path_prog/proxy.tmp" &>/dev/null
-		print_c 4 "Ricerca lista proxy $proxy_server: ${list_proxy_url[$proxy_server]}"
-	    fi
-	    rm -f "$path_prog/proxy2.tmp"
-	    [ -f "$path_prog/proxy.tmp" ] && $proxy_server
+	if [ -n "${speed[$i]}" ]
+	then
+	    speed[$i]="${speed[$i]#*'('}"
+	    speed[$i]="${speed[$i]%%)*}"
 	    
-	    z=$(( ${#proxy_done[*]}-1 ))
-	    if (( $z<0 )) || [ "$z" == "" ]; then z=0 ; fi
-	    
-	    for p in `seq 0 $z`; do
-		if [ "${proxy_done[$p]}" == "$proxy" ]; then
-		    proxy=""
-		fi
-	    done
-	    
-	    if [ "$string_line" == "" ]; then
-		#echo -n -e "|"
-		sleep 3
-		(( search_proxy++ ))
-		[ $search_proxy == 100 ] && print_c 3 "Finora nessun proxy disponibile: tentativo con proxy disattivato" && noproxy && close=true && break
-	    fi
-	    if [ "$line" == "$max" ] || [ "$string_line" == "" ]; then
-		rm -f "$path_prog/proxy.tmp"
-		line=0
-	    fi
-	    (( line++ ))
-	    [ "$proxy" != "" ] && [ "${proxy_done[*]}" == "${proxy_done[*]//$proxy}" ] && proxy_done[${#proxy_done[*]}]="$proxy"
-	done
-	unset search_proxy
-	[ ! -z $close ] && break
-	http_proxy=$proxy
-	export http_proxy
-	echo -n "Proxy: $http_proxy ($proxy_type)"
-	echo
-	unset myip
-		#my_ip
-		#echo "Nuovo IP: $myip"
-	print_c 2 "Test velocità di download:"
-	i=0
-	while (( $i<3 )); do
-	    i=${#speed[*]}
-	    speed[$i]=`wget -t 1 -T $max_waiting -O /dev/null "$ck_proxy_url" 2>&1 | grep '\([0-9.]\+ [KM]B/s\)'`
-	    if [ ! -z "${speed[$i]}" ]; then
-		speed[$i]="${speed[$i]#*'('}"
-		speed[$i]="${speed[$i]%%)*}"
-		
-		type_speed[$i]="${speed[$i]//[0-9. ]}"
-		num_speed[$i]="${speed[$i]//${type_speed[$i]}}"
-		num_speed[$i]="${num_speed[$i]//[ ]*}"
-		num_speed[$i]="${num_speed[$i]//[.,]*}"
-		
-		if [ "${type_speed[$i]}" == 'B/s' ]; then
-		    num_speed[$i]="0"
-		elif [ "${type_speed[$i]}" == 'MB/s' ]; then
-		    num_speed[$i]=$(( ${num_speed[$i]}*1024 ))
-		fi
-	    else
-		speed[$i]="0 KB/s"
+	    type_speed[$i]="${speed[$i]//[0-9. ]}"
+	    num_speed[$i]="${speed[$i]//${type_speed[$i]}}"
+	    num_speed[$i]="${num_speed[$i]//[ ]*}"
+	    num_speed[$i]="${num_speed[$i]//[.,]*}"
+
+	    if [ "${type_speed[$i]}" == 'B/s' ]
+	    then
 		num_speed[$i]="0"
-		type_speed[$i]='KB/s'
+
+	    elif [ "${type_speed[$i]}" == 'MB/s' ]
+	    then
+		num_speed[$i]=$(( ${num_speed[$i]}*1024 ))
 	    fi
-	    
-	    echo "${speed[$i]}"
-	done 2>/dev/null
-	
-	if [ -z $unreached ]; then
-	    for k in ${num_speed[*]}; do  
-		if (( $maxspeed<$k )); then 
-		    maxspeed=$k 
-		fi 
-	    done
-	    
-	    if (( $maxspeed<$minspeed )); then
-		print_c 3 "La massima velocità di download raggiunta usando il proxy è inferiore a quella minima richiesta ($minspeed KB/s)"
-				#unset $proxy
-		
-	    else
-		print_c 1 "Massima velocità di download raggiunta usando il proxy $http_proxy: $maxspeed KB/s"
-		echo "$http_proxy" >> "$path_prog/proxy_${proxy_type}.txt"
-		newproxy="$http_proxy"
-		break
-	    fi 2>/dev/null
+	else
+	    speed[$i]="0 KB/s"
+	    num_speed[$i]="0"
+	    type_speed[$i]='KB/s'
 	fi
-	unset unreached speed
+	print_c 0 "${speed[i]}"
+
+	if (( "${num_speed[0]}" == 0 ))
+	then
+	    break
+
+	elif (( "${num_speed[i]}" >= 25 ))
+	then
+	    print_c 1 "Velocità di download sufficiente usando il proxy $http_proxy: ${num_speed[i]} KB/s"
+	    echo "$http_proxy" > "$path_tmp"/proxy-active
+	    return 0
+	fi
+    done 2>/dev/null
+    
+    for k in ${num_speed[*]}
+    do
+    	(( $maxspeed<$k )) && maxspeed=$k 
     done
-    unset maxspeed
-    echo
-    rm -f "$path_prog/proxy.tmp"
-    old_proxy="$proxy"
+    
+    if (( $maxspeed<$minspeed ))
+    then
+    	print_c 3 "La massima velocità di download raggiunta usando il proxy è inferiore a quella minima richiesta ($minspeed KB/s)"
+	rm -f "$path_tmp"/proxy-active
+	return 1
+
+    else
+    	print_c 1 "Massima velocità di download raggiunta usando il proxy $http_proxy: $maxspeed KB/s"
+    	return 0
+    fi 
+}
+
+function new_ip_proxy {
+    export LANG="$prog_lang"
+    export LANGUAGE="$prog_lang"
+    
+    rm -f "$path_tmp/proxy.tmp" "$path_tmp/cookies.zdl"
+
+    ##########################################
+    ## tipi di proxy: Anonymous Transparent Elite
+    ## da impostare nelle estensioni in cui si fa uso di check_ip:
+    ## proxy_types=( ELENCO TIPI DI PROXY )
+    ##
+    ## predefinito:
+    if [ -z "${proxy_types[*]}" ]
+    then
+	proxy_types=( "Transparent" )
+    fi
+    ##########################################
+    
+    while true
+    do
+	unset_proxy
+	unset proxy_address proxy_type
+	print_c 1 "\nAggiorna proxy (${proxy_types[*]// /, }):"
+	
+	if [ ! -s "$path_tmp/proxy_list.txt" ]
+	then
+	    get_proxy_list
+	fi
+	get_proxy proxy_address proxy_type
+	
+	set_proxy "$proxy_address"
+
+	print_c 0 "Proxy: $http_proxy ($proxy_type)\n"
+	
+	del_proxy "$proxy_address" "$proxy_type"
+
+	if check_speed "$ip_server_url"
+	then
+	    break
+
+	elif [ ! -s "$path_tmp/proxy_list.txt" ]
+	then
+	    print_c 3 "Proxy attualmente non disponibile: proxy disattivato"
+	    break
+	fi
+    done
+    
+    [ ! -s "$path_tmp/proxy_list.txt" ] && rm -f "$path_tmp/proxy_list.txt"
+
+    export LANG="$user_lang"
+    export LANGUAGE="$user_language"
+    print_c 4 "\nProxy attivato: $http_proxy"
 }
 
 function update_prog {
+    local pwd_old="$PWD"
     print_c 1 "Aggiornamento di $PROG ..."
-    wget -T $max_waiting "$url_update" -O /tmp/$prog 
+    
+    cd /tmp
+
+    wget -T $max_waiting "$url_update"
+
     print_c 1 "Installazione di $PROG in /usr/local/bin/"
-    ( mv /tmp/$prog /usr/local/bin/$prog ; chmod +x /usr/local/bin/$prog ; print_c 1 "Aggiornamento completato." ) || ( sudo mv /tmp/$prog /usr/local/bin/$prog ; sudo chmod +x /usr/local/bin/$prog ; print_c 1 "Aggiornamento completato." ) || ( echo -n "(Root)" ; su -c "mv /tmp/$prog /usr/local/bin/$prog ; chmod +x /usr/local/bin/$prog" ; print_c 1 "Aggiornamento completato." ) || ( print_c 3 "Aggiornamento automatico non riuscito" )
+    archive="${url_update##*\/}"
+    tar -xzf "$archive"
+
+    cd "${archive%.tar.gz}"
+    chmod +x $prog
+
+    mv $prog /usr/local/bin/ && print_c 1 "Aggiornamento completato." ||
+	   ( sudo mv $prog /usr/local/bin/ && print_c 1 "Aggiornamento completato." ) ||
+		    ( echo -n "(Root)" && su -c "mv $prog /usr/local/bin/" && print_c 1 "Aggiornamento completato." ) ||
+			    print_c 3 "Aggiornamento automatico non riuscito"
     echo
+    cd "$pwd_old"
 }
 
 function usage {
@@ -546,10 +575,8 @@ function usage {
 \e[1mOpzioni:\e[0m
 -h,	--help		      Manuale di ZigzagProxy
 
--ip                           Indirizzo IP attuale
+        --ip                  Indirizzo IP attuale
 
--up     --update-proxy        Aggiorna proxy
-	
 -u      --update              Aggiorna ZigzagProxy
 	
 -d      --disable             Disabilita il proxy
@@ -560,184 +587,82 @@ function usage {
 	
 -r      --reconnect           Forza la riconnessione del modem (funziona solo per pochi modelli)
 	
--ff     --enable-firefox      Abilita un proxy per Firefox
--dff    --disable-firefox     Disabilita un proxy per Firefox
--rff    --restore-firefox     Ripristina la configurazione iniziale per Firefox
-firefox                       Avvia Firefox/Iceweasel utilizzando un proxy
-iceweasel
-	
--c      --enable-chrome       Abilita un proxy per Chrome/Chromium
-        --enable-chromium
--dc     --disable-chrome      Disabilita un proxy per Chrome/Chromium
-        --disable-chromium
-chromium                      Avvia Chromium/Chrome utilizzando un proxy
-chrome
+
 " #|less --RAW-CONTROL-CHARS	
 }
 
 
-init
-
-header_z
+init_colors
+#header_z
 
 #separator z
 
-if (( $#>0 )); then
+proxy_types=()
 
+if (( $#>0 ))
+then
     args=( $@ )
     i=0
-    while (( i<$# )) ; do
-	case "${args[$i]}" in
+    while (( i<$# ))
+    do
+	case "${args[i]}" in
 	    -u | --update) 
-		u=1
+		update=true
 		;;
-	    -up | --update-proxy) 
-		up=1
-		;;
-
 	    -h | --help)
-		h=1
+		help=true
 		;;
 	    -d | --disable)
-		d=1
+		disable_proxy=true
 		;;
-	    -dff | --disable-firefox)
-		dff=1
-		;;
-
 	    -t | --transparent)
-		t=1 ; proxy_types[${#proxy_types[*]}]=Transparent
+		transparent=true
+		[[ "${proxy_types[*]}" =~ Transparent ]] ||
+		    proxy_types+=( Transparent )
 		;;
 	    -a | --anonymous)
-		a=1 ; proxy_types[${#proxy_types[*]}]=Anonymous
+		anonymous=true
+		[[ "${proxy_types[*]}" =~ Anonymous ]] ||
+		    proxy_types+=( Anonymous )
 		;;
 	    -e | --elite)
-		e=1 ; proxy_types[${#proxy_types[*]}]=Elite
+		elite=true
+		[[ "${proxy_types[*]}" =~ Elite ]] ||
+		    proxy_types+=( Elite )
 		;;
 	    -r | --reconnect)
-		r=1
+		reconnect=true
 		;;
-	    -ff | --enable-firefox)
-		ff=1
-		;;
-	    -rff | --restore-firefox)
-		rff=1
-		;;
-	    -dc | --disable-chrome | --disable-chromium)
-		dc=1
-		;;
-	    -c | --enable-chrome | --enable-chromium)
-		c=1
-		;;
-	    firefox | iceweasel)
-		ffox=1
-		;;
-	    chromium | chrome)
-		chromium=1
-		;;
-	    -ip | --my-ip)
-		ip=1
+	    --ip)
+		ip=true
 		;;
 	    *)
 		usage
-	# 			if [ ! -z `which ${args[$i]}` ]; then 
-	# 				"${args[$i]}"
-	# 			else
-	# 				usage
-	# 			fi
 		;;
 	esac
 	(( i++ ))
 	
     done
     
-	####
-    if [ -z "${proxy_types[*]}" ]; then
+    if [ -z "${proxy_types[*]}" ]
+    then
 	proxy_types=( "Transparent" )
     fi
-	####
     
-    [ ! -z $h ] && usage	
+    "$help" && usage	
     
-    if [ ! -z $u ]; then 
-	update_prog
-    fi
+    $update && update_prog
+    $reconnect && new_ip_router
+    $disable_proxy && unset_proxy
 
-    if [ ! -z $r ]; then 
-	new_ip_router
-    fi
-
-    if [ ! -z $up ]; then 
-	update_proxy
-    fi
-    
-
-    [ ! -z $d ] && no_proxy
-
-    if [ ! -z $dff ]; then 
-	_firefox_noproxy
-    fi
-
-    if [ ! -z $t ] || [ ! -z $a ] || [ ! -z $e ]; then
-	echo 
-		#my_ip
+    if $transparent ||
+	    $anonymous ||
+	    $elite
+    then
 	new_ip_proxy
-		#my_ip
     fi
 
-    if [ ! -z $rff ]; then
-	restore_ffprefs
-    fi
-
-
-    if [ ! -z $ffox ]; then
-	_firefox
-	firefox &>/dev/null &
-	
-	if [ -f "$path_prog/.ff_noproxy" ]; then
-	    sleep 30
-	    rm "$path_prog/.ff_noproxy"
-	    _firefox_noproxy
-	fi
-    fi
-    
-
-    if [ ! -z $ff ]; then
-	ff_prefs=1
-	_firefox
-    fi
-    
-    if [ ! -z $dc ]; then
-	rm -f $HOME/bin/chrome $HOME/bin/chromium
-    fi
-    
-    if [ ! -z $c ]; then
-	mkdir -p $HOME/bin
-#		if [ -f $HOME/bin/chrome ] || [ -f $HOME/bin/chromium ]; then
-	cp -n $HOME/bin/chrome $HOME/bin/chrome.old &>/dev/null &
-	cp -n $HOME/bin/chromium $HOME/bin/chromium.old &>/dev/null &
-#		fi
-	[ ! -z $t ] && opts="-t $opts"
-	[ ! -z $a ] && opts="-a $opts"
-	[ ! -z $e ] && opts="-e $opts"
-	[ ! -z $u ] && opts="-u $opts"
-
-	echo -e "#!/bin/bash
-zproxy $opts chromium" > $HOME/bin/chromium
-	echo -e "#!/bin/bash
-zproxy $opts chrome" > $HOME/bin/chrome
-	chmod +x $HOME/bin/chrome $HOME/bin/chromium
-    fi
-    
-    if [ ! -z $chromium ]; then
-		#_proxy
-	update_proxy
-	( ${path_chrome}/chromium --proxy-server=$newproxy || ${path_chrome}/chrome --proxy-server=$newproxy ) &>/dev/null &
-    fi
-    
-    [ ! -z $ip ] && my_ip
-    
-    unset h r u d dff t a e ff ffox rff c dc chromium ip
+    $ip && my_ip
 
 else
     usage
