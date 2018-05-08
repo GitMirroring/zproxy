@@ -184,6 +184,7 @@ function separator- {
 function fclear {
     #echo -n -e "\e[0;37m\e[40m\ec"
     #echo -n -e "\ec\e[37m\e[40m\e[J"
+    #echo -n -e "\ec${White}${On_Black}\e[J"
     echo -n -e "\ec${White}${On_Black}\e[J"
 }
 
@@ -230,16 +231,18 @@ function header {
 
 
 function header_z {
-    fclear
+    local text_space
+    #fclear
     zclock
-    header " ZigzagProxy ($prog) $zclock" "$On_Blue" " "
+    eval printf -v text_space "%.0s\ " {1..$(( $COLUMNS-45 ))}
+    header " ZigzagProxy ($prog)${text_space}$zclock" "$On_Blue" " "
 }
 
 function header_box {
     header " $1 " "$Black${On_White}" "─" #"-" 
 }
 
-function header_dl {
+function header_line {
     header " $1 " "$White${On_Blue}" " "
 }
 
@@ -258,9 +261,11 @@ function xterm_stop {
     read -n 1
     cursor on
 }
+
 function zclock {
     week=( "dom" "lun" "mar" "mer" "gio" "ven" "sab" )
-    zclock="\033[1;$((COLUMNS-22))f$(date +%R) │ ${week[$( date +%w )]} $(date +%d·%m·%Y)"
+    #zclock="\033[1;$((COLUMNS-22))f$(date +%R) │ ${week[$( date +%w )]} $(date +%d·%m·%Y)"
+    zclock="$(date +%R) │ ${week[$( date +%w )]} $(date +%d·%m·%Y)"
 }
 
 
@@ -655,7 +660,7 @@ then
     
     $update && update_prog
     $reconnect && new_ip_router
-    $disable_proxy && unset_proxy
+    $disable_proxy && unset_proxy && print_c 1 "Proxy disattivato\n"
 
     if $transparent ||
 	    $anonymous ||
