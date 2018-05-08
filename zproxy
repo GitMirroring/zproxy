@@ -596,9 +596,7 @@ function usage {
 
 
 init_colors
-#header_z
-
-#separator z
+header_z
 
 proxy_types=()
 
