@@ -220,7 +220,6 @@ function header {
     fi
 }
 
-
 function header_z {
     fclear
     zclock
@@ -235,39 +234,46 @@ function header_dl {
     header " $1 " "$White${On_Blue}" " "
 }
 
-function pause {
-    echo
-    header ">>>>>>>> Digita un tasto per continuare " "$On_Blue$BWhite" "<"
-    cursor off
-    read -n 1
-    cursor on
-}
-
-function xterm_stop {
-    echo
-    header ">>>>>>>> Digita < Enter > per chiudere Xterm " "$On_Blue$BWhite" "<"
-    cursor off
-    read -n 1
-    cursor on
-}
 function zclock {
-    week=( "dom" "lun" "mar" "mer" "gio" "ven" "sab" )
-    zclock="\033[1;$((COLUMNS-22))f$(date +%R) │ ${week[$( date +%w )]} $(date +%d·%m·%Y)"
+    if [[ "${LANGUAGE}${LANG}" =~ (it|IT) ]]
+    then
+	week=( "dom" "lun" "mar" "mer" "gio" "ven" "sab" )
+
+    else
+	week=( "sun" "mon" "tue" "wed" "thu" "fri" "sat" )
+    fi
+    
+    #zclock="\033[1;$((COLUMNS-22))f$(date +%R) │ ${week[$( date +%w )]} $(date +%d·%m·%Y)"
+    zclock="$(date +%R) │ ${week[$( date +%w )]} $(date +%d·%m·%Y)"
 }
 
 
 ########################################
 
+if [[ "${LANGUAGE}${LANG}" =~ (it|IT) ]]
+then
+    msg[0]="Installazione di $PROG"
+    msg[1]="Installazione di $PROG in /usr/local/bin/ ..."
+    msg[2]="Installazione completata."
+    msg[3]="Intallazione automatica non riuscita"
+    
+else
+    msg[0]="Installing $PROG"
+    msg[1]="Installing $PROG in /usr/local/bin/ ..."
+    msg[2]="Installation completed"
+    msg[3]="Installation failed"
+fi
+
 init_colors
 
 pwd_old="$PWD"
-header_box "Installazione di $PROG"
+header_box "${msg[0]}" #"Installazione di $PROG"
 print_c 0 ""
 cd /tmp
 
 wget -T $max_waiting "$url_update"
     
-print_c 4 "Installazione di $PROG in /usr/local/bin/ ..."
+print_c 4 "${msg[1]}" #"Installazione di $PROG in /usr/local/bin/ ..."
 archive="${url_update##*\/}"
 tar -xzf "$archive"
 
@@ -276,10 +282,23 @@ rm -f "$archive"
 cd "${archive%.tar.gz}"
 chmod +x $prog
 
-mv $prog /usr/local/bin/ && print_c 1 "Installazione completata." ||
-	( sudo mv $prog /usr/local/bin/ && print_c 1 "Installazione completata." ) ||
-	( echo -n "(Root)" && su -c "mv $prog /usr/local/bin/" && print_c 1 "Installazione completata." ) ||
-	print_c 3 "Intallazione automatica non riuscita"
+version=$(wget -qO- http://download-mirror.savannah.gnu.org/releases/zproxy/version)
+
+mv $prog /usr/local/bin/ &&
+    echo "$version" >"$path_prog/version" &&
+    print_c 1 "${msg[2]}" || #"Installazione completata."
+	(
+	    sudo mv $prog /usr/local/bin/ &&
+		echo "$version" >"$path_prog/version" &&
+		print_c 1 "${msg[2]}"
+	) || #"Installazione completata." 
+	(
+	    echo -n "(Root)" &&
+		su -c "mv $prog /usr/local/bin/" &&
+		echo "$version" >"$path_prog/version" &&
+		print_c 1 "${msg[2]}"
+	) || #"Installazione completata." 
+	print_c 3 "${msg[3]}" #"Intallazione automatica non riuscita"
 echo
 cd "$pwd_old"
 
