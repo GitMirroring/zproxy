@@ -90,6 +90,7 @@ then
     msg[17]="Aggiornamento automatico non riuscito"
     msg[18]="Proxy disattivato\n"
     msg[19]="Lista di ricerca proxy"
+    msg[20]="ZigzagProxy già aggiornato all'ultima versione"
     
 else
     msg[0]="IP address:"
@@ -112,6 +113,7 @@ else
     msg[17]="Automatic update failed"
     msg[18]="Proxy disabled\n"
     msg[19]="Proxy search list"
+    msg[20]="ZigzagProxy already updated to the latest version"
 fi
 
 
@@ -606,27 +608,45 @@ function new_ip_proxy {
 }
 
 function update_prog {
+    local version
+    local ok_update=false
     local pwd_old="$PWD"
     header_box "${msg[14]}" #"Aggiornamento di $PROG ..."
-    
-    cd /tmp
 
-    wget -T $max_waiting "$url_update"
+    if [ -s "$path_prog/version" ]
+    then
+	version=$(wget -qO- http://download-mirror.savannah.gnu.org/releases/zproxy/version)
+	if [ "$version" != "$(cat "$path_prog/version")" ]
+	then
+	    ok_update=true
+	fi
+    else
+	ok_update=true
+    fi
 
-    print_c 4 "${msg[15]}" #"Installazione di $PROG in /usr/local/bin/ ..."
-    archive="${url_update##*\/}"
-    tar -xzf "$archive"
-    rm -f "$archive"*
+    if $ok_update
+    then
+	cd /tmp
+	wget -T $max_waiting "$url_update"
 
-    cd "${archive%.tar.gz}"
-    chmod +x $prog
+	print_c 4 "${msg[15]}" #"Installazione di $PROG in /usr/local/bin/ ..."
+	archive="${url_update##*\/}"
+	tar -xzf "$archive"
+	rm -f "$archive"*
 
-    mv $prog /usr/local/bin/ && print_c 1 "${msg[16]}" || #"Aggiornamento completato." ||
-	   ( sudo mv $prog /usr/local/bin/ && print_c 1 "${msg[16]}" ) || #"Aggiornamento completato." ) ||
-		    ( echo -n "(Root)" && su -c "mv $prog /usr/local/bin/" && print_c 1 "${msg[16]}" ) || #"Aggiornamento completato." ) ||
-			    print_c 3 "${msg[17]}" #"Aggiornamento automatico non riuscito"
-    echo
-    cd "$pwd_old"
+	cd "${archive%.tar.gz}"
+	chmod +x $prog
+
+	mv $prog /usr/local/bin/ && print_c 1 "${msg[16]}" || #"Aggiornamento completato." ||
+		( sudo mv $prog /usr/local/bin/ && print_c 1 "${msg[16]}" ) || #"Aggiornamento completato." ) ||
+		( echo -n "(Root)" && su -c "mv $prog /usr/local/bin/" && print_c 1 "${msg[16]}" ) || #"Aggiornamento completato." ) ||
+		print_c 3 "${msg[17]}" #"Aggiornamento automatico non riuscito"
+	echo
+	cd "$pwd_old"
+
+    else
+	print_c 1 "${msg[20]}" ## già aggiornato all'ultima versione
+    fi
 }
 
 function usage {
