@@ -96,7 +96,7 @@ virgolette o gli apici singoli.
 
 - attiva proxy per Chromium (Transparent o Anonymous):
     zproxy -t -a chromium
-  -oppure-
+  oppure:
     zproxy -ta chromium
 
 - prova con Chromium:
@@ -112,9 +112,9 @@ virgolette o gli apici singoli.
 
 - attiva proxy "123.123.123.123:8080" per il terminale:
     . zproxy -p "123.123.123.123:8080"
-  (oppure:)
+  oppure:
     . zproxy -p"123.123.123.123:8080"
-  (oppure:)
+  oppure:
     source zproxy --proxy="123.123.123.123:8080"
 
 

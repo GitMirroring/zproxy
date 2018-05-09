@@ -92,7 +92,7 @@ quotes or single quotes.
 
 - activate proxy for Chromium (Transparent or Anonymous):
     zproxy -t -a chromium
-  -or-
+  or:
     zproxy -ta chromium
 
 - testing with Chromium:
@@ -108,9 +108,9 @@ quotes or single quotes.
 
 - activate proxy "123.123.123.123:8080" for the terminal:
     . zproxy -p "123.123.123.123:8080"
-  (or:)
+  or:
     . zproxy -p"123.123.123.123:8080"
-  (or:)
+  or:
     source zproxy --proxy="123.123.123.123:8080"
 
 
