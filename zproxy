@@ -620,6 +620,8 @@ function update_prog {
 	then
 	    ok_update=true
 	fi
+	echo "$version" >"$path_prog/version"
+	
     else
 	ok_update=true
     fi
