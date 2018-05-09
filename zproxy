@@ -90,7 +90,7 @@ then
     msg[17]="Aggiornamento automatico non riuscito"
     msg[18]="Proxy disattivato\n"
     msg[19]="Lista di ricerca proxy"
-    msg[20]="ZigzagProxy già aggiornato all'ultima versione"
+    msg[20]="ZigzagProxy già aggiornato all'ultima versione\n"
     
 else
     msg[0]="IP address:"
@@ -113,7 +113,7 @@ else
     msg[17]="Automatic update failed"
     msg[18]="Proxy disabled\n"
     msg[19]="Proxy search list"
-    msg[20]="ZigzagProxy already updated to the latest version"
+    msg[20]="ZigzagProxy already updated to the latest version\n"
 fi
 
 
