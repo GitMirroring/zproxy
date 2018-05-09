@@ -32,7 +32,7 @@ a scelta dell'utente.
 
  INSTALLAZIONE:
 ----------------
-1) Scarica lo script do installazione da:
+1) Scarica lo script d'installazione da:
    http://download-mirror.savannah.gnu.org/releases/zproxy/install_zproxy.sh
 
 2) Dai i diritti di esecuzione allo script:
@@ -46,7 +46,7 @@ a scelta dell'utente.
  Uso (l'ordine degli argomenti non è importante):
 --------------------------------------------------
 
-	[source|.] $prog [opzioni] [comandi|programmi]
+	[source|.] zproxy [opzioni] [comandi|programmi]
 
 
  [source|.]:

@@ -72,7 +72,7 @@ started from the terminal after ZigzagProxy.
 	--proxy=PROXY         a PROXY chosen by the user
 
 -r      --reconnect           Forces the modem to be reconnected
-	                      (works only for some models)\n"
+	                      (works only for some models)
 
 
  Commands or programs:
@@ -120,7 +120,7 @@ ZigzagProxy can also activate a proxy
 for Chrome/Chromium. For Firefox, verified
 the availability and activability of a proxy,
 we recommend the instructions below:
-https://www.wikihow.com/Enter-Proxy-Settings-in-Firefox\n"
+https://www.wikihow.com/Enter-Proxy-Settings-in-Firefox
 
 
  Copyright (C):
