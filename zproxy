@@ -620,7 +620,6 @@ function update_prog {
 	then
 	    ok_update=true
 	fi
-	echo "$version" >"$path_prog/version"
 	
     else
 	ok_update=true
@@ -639,9 +638,20 @@ function update_prog {
 	cd "${archive%.tar.gz}"
 	chmod +x $prog
 
-	mv $prog /usr/local/bin/ && print_c 1 "${msg[16]}" || #"Aggiornamento completato." ||
-		( sudo mv $prog /usr/local/bin/ && print_c 1 "${msg[16]}" ) || #"Aggiornamento completato." ) ||
-		( echo -n "(Root)" && su -c "mv $prog /usr/local/bin/" && print_c 1 "${msg[16]}" ) || #"Aggiornamento completato." ) ||
+	mv $prog /usr/local/bin/ &&
+	    echo "$version" >"$path_prog/version" &&
+	    print_c 1 "${msg[16]}" || #"Aggiornamento completato."
+		(
+		    sudo mv $prog /usr/local/bin/ &&
+			echo "$version" >"$path_prog/version" &&
+			print_c 1 "${msg[16]}"
+		) || #"Aggiornamento completato."
+		(
+		    echo -n "(Root)" &&
+			su -c "mv $prog /usr/local/bin/" &&
+			echo "$version" >"$path_prog/version" &&
+			print_c 1 "${msg[16]}"
+		) || #"Aggiornamento completato." 
 		print_c 3 "${msg[17]}" #"Aggiornamento automatico non riuscito"
 	echo
 	cd "$pwd_old"
