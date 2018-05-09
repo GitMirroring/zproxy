@@ -56,7 +56,7 @@ started from the terminal after ZigzagProxy.
 
  Options:
 ---------- 
--h,     --help                ZigzagProxy Manual
+-h      --help                ZigzagProxy Manual
 
         --ip                  Current IP address
 
