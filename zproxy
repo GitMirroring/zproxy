@@ -716,7 +716,7 @@ https://www.wikihow.it/Usare-un-Server-Proxy-in-Firefox
 	echo -e "GNU/GPL v.3 o successive: http://www.gnu.org/licenses/\n"
 
     else
-	print_c 4 "Usage (the order of the topics is not important):"
+	print_c 4 "Usage (the order of the arguments is not important):"
 	echo -e "\t[source |.] zproxy [options] [commands | programs]\n"
 
 	print_c 4 "[Source |.]:"
