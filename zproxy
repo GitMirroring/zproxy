@@ -15,7 +15,7 @@
 # along with this program. If not, see http://www.gnu.org/licenses/. 
 # 
 # Copyright (C) 2012
-# Free Software Foundation, Inc.
+# Gianluca Zoni <zoninoz@inventati.org>
 # 
 # For information or to collaborate on the project:
 # https://savannah.nongnu.org/projects/zproxy
@@ -63,8 +63,59 @@ prog_lang='en_US.UTF-8:en'
 
 ip_server_url='http://indirizzo-ip.com/ip.php'
 
+## testing:
+export LANG="$prog_lang"
+export LANGUAGE="$prog_lang"
 
-#### layout
+
+if [[ "${LANGUAGE}${LANG}" =~ (it|IT) ]]
+then
+    msg[0]="Indirizzo IP:"
+    msg[1]="Riconnessione del modem (cambio indirizzo IP)"
+    msg[2]="Cambio indirizzo IP..."
+    msg[3]="Funzione disattivata: non esiste il file di configurazione $credentials"
+    msg[4]="Proxy non disponibili"
+    msg[5]="Test velocità di download:"
+    msg[6]="Velocità di download sufficiente usando il proxy" #" $http_proxy: ${num_speed[i]} KB/s"
+    msg[7]="La massima velocità di download raggiunta usando il proxy è inferiore a quella minima richiesta"
+    msg[8]="Massima velocità di download raggiunta usando il proxy"
+    msg[9]="Proxy attivo:"
+    msg[10]="Proxy non attivo\n"
+    msg[11]="Attivazione proxy:"
+    msg[12]="\nAggiorna proxy"
+    msg[13]="Proxy attualmente non disponibile: proxy disattivato"
+    msg[14]="Aggiornamento di $PROG ..."
+    msg[15]="Installazione di $PROG in /usr/local/bin/ ..."
+    msg[16]="Aggiornamento completato."
+    msg[17]="Aggiornamento automatico non riuscito"
+    msg[18]="Proxy disattivato\n"
+    msg[19]="Lista di ricerca proxy"
+    
+else
+    msg[0]="IP address:"
+    msg[1]="Reconnecting modem (changing IP address)"
+    msg[2]="Changing IP address..."
+    msg[3]="Function disabled: configuration file $credentials does not exist"
+    msg[4]="Proxies not available"
+    msg[5]="Speed test of downloading:"
+    msg[6]="Sufficient download speed using proxy" #" $http_proxy: ${num_speed[i]} KB/s"
+    msg[7]="The maximum download speed achieved using the proxy is less than the minimum required"
+    msg[8]="Maximum download speed achieved using the proxy"
+    msg[9]="Active proxy:"
+    msg[10]="Proxy not active\n"
+    msg[11]="Proxy activation:"
+    msg[12]="\nUpdate proxy"
+    msg[13]="Proxy currently unavailable: proxy disabled"
+    msg[14]="Update of $PROG ..."
+    msg[15]="Installing $PROG in /usr/local/bin/ ..."
+    msg[16]="Update completed."
+    msg[17]="Automatic update failed"
+    msg[18]="Proxy disabled\n"
+    msg[19]="Proxy search list"
+fi
+
+
+#### start layout
 
 function init_colors {
 	# Reset
@@ -141,7 +192,6 @@ function init_colors {
     On_IWhite='\e[0;107m'   # Bianco
 }
 
-
 function print_c {
     case "$1" in
 	1)
@@ -161,7 +211,7 @@ function print_c {
 }
 
 function separator {
-	#COLUMNS=$( tput cols ) 2>/dev/null
+    #COLUMNS=$( tput cols ) 2>/dev/null
     if [ -z "$COLUMNS" ]
     then 
 	COLUMNS=50
@@ -176,7 +226,6 @@ function separator {
 
     echo -ne "${Color_Off}"
 }
-
 
 function separator- {
     separator "─"
@@ -230,7 +279,6 @@ function header {
     fi
 }
 
-
 function header_z {
     local text_space
     #fclear
@@ -247,44 +295,32 @@ function header_line {
     header " $1 " "$White${On_Blue}" " "
 }
 
-function pause {
-    echo
-    header ">>>>>>>> Digita un tasto per continuare " "$On_Blue$BWhite" "<"
-    cursor off
-    read -n 1
-    cursor on
-}
-
-function xterm_stop {
-    echo
-    header ">>>>>>>> Digita < Enter > per chiudere Xterm " "$On_Blue$BWhite" "<"
-    cursor off
-    read -n 1
-    cursor on
-}
-
 function zclock {
-    week=( "dom" "lun" "mar" "mer" "gio" "ven" "sab" )
+    if [[ "${LANGUAGE}${LANG}" =~ (it|IT) ]]
+    then
+	week=( "dom" "lun" "mar" "mer" "gio" "ven" "sab" )
+
+    else
+	week=( "sun" "mon" "tue" "wed" "thu" "fri" "sat" )
+    fi
+    
     #zclock="\033[1;$((COLUMNS-22))f$(date +%R) │ ${week[$( date +%w )]} $(date +%d·%m·%Y)"
     zclock="$(date +%R) │ ${week[$( date +%w )]} $(date +%d·%m·%Y)"
 }
-
-
-
+#### end layout
 
 
 function my_ip {
     # myip=$(wget -qO- \
     # 		checkip.dyndns.org |
     # 		  sed -e 's/.*Current IP Address: //' -e 's/<.*$//')
-    print_c 4 "Indirizzo IP:"
+    print_c 4 "${msg[0]}" #"Indirizzo IP:"
     wget -qO- "$ip_server_url"
     echo
 }
 
-
 function new_ip_router {
-    header_box "Riconnessione del modem (cambio indirizzo IP)"
+    header_box "${msg[1]}" #"Riconnessione del modem (cambio indirizzo IP)"
     
     if [ -s $credentials ]
     then
@@ -293,7 +329,7 @@ function new_ip_router {
 
 	my_ip
 	
-	print_c 1 "Cambio indirizzo IP..."
+	print_c 1 "${msg[2]}" #"Cambio indirizzo IP..."
 	wget --http-passwd=$PASSWD    \
 	     --http-user=$USER        \
 	     192.168.0.1/stanet.stm   \
@@ -308,7 +344,7 @@ function new_ip_router {
 	
 	my_ip
     else
-	print_c 3 "Funzione di cambio indirizzo IP (riconnessione del router) disattivata: non esiste il file di configurazione $credentials"
+	print_c 3 "${msg[3]}" #"Funzione disattivata: non esiste il file di configurazione $credentials"
     fi
 
 }
@@ -380,14 +416,14 @@ function get_proxy_list {
 	 -O "$path_tmp/proxy_page.html"             \
 	 -o /dev/null
 
-    print_c 4 "Ricerca lista proxy: ${proxy_list_sources[0]}"
+    print_c 4 "${msg[19]}: ${proxy_list_sources[0]}" #"Ricerca lista proxy"
 
 
     if [ -s "$path_tmp/proxy_page.html" ]
     then
 	_ip_adress
     else
-	print_c 3 "Proxy non disponibili"
+	print_c 3 "${msg[4]}" #"Proxy non disponibili"
     fi
 }
 
@@ -423,7 +459,7 @@ function check_speed {
     local minspeed=25
     local num_speed type_speed speed
 
-    print_c 2 "Test velocità di download:"
+    print_c 2 "${msg[5]}" #"Test velocità di download:"
 
     i=0
     while ((i<3))
@@ -471,7 +507,7 @@ function check_speed {
 
 	elif (( "${num_speed[i]}" >= 25 ))
 	then
-	    print_c 1 "Velocità di download sufficiente usando il proxy $http_proxy: ${num_speed[i]} KB/s"
+	    print_c 1 "${msg[6]} $http_proxy: ${num_speed[i]} KB/s" #"Velocità di download sufficiente usando il proxy"
 	    echo "$http_proxy" > "$path_tmp"/proxy-active
 	    return 0
 	fi
@@ -484,18 +520,28 @@ function check_speed {
     
     if (( $maxspeed<$minspeed ))
     then
-    	print_c 3 "La massima velocità di download raggiunta usando il proxy è inferiore a quella minima richiesta ($minspeed KB/s)"
+    	print_c 3 "${msg[7]} ($minspeed KB/s)" #"La massima velocità di download raggiunta usando il proxy è inferiore a quella minima richiesta"
 	rm -f "$path_tmp"/proxy-active
 	return 1
 
     else
-    	print_c 1 "Massima velocità di download raggiunta usando il proxy $http_proxy: $maxspeed KB/s"
+    	print_c 1 "${msg[8]} $http_proxy: $maxspeed KB/s" #"Massima velocità di download raggiunta usando il proxy"
     	return 0
     fi 
 }
 
+function display_proxy {
+    if [ -n "$http_proxy" ]
+    then
+	print_c 1 "${msg[9]} $http_proxy\n" # "Proxy attivo:"
+
+    else
+	print_c 3 "${msg[10]}" #"Proxy non attivo\n"
+    fi
+}
+
 function new_ip_proxy {
-    header_box "Attivazione proxy: ${proxy_types[*]}"
+    header_box "${msg[11]} ${proxy_types[*]}" #"Attivazione proxy:"
     
     export LANG="$prog_lang"
     export LANGUAGE="$prog_lang"
@@ -518,7 +564,7 @@ function new_ip_proxy {
     do
 	unset_proxy
 	unset proxy_address proxy_type
-	print_c 1 "\nAggiorna proxy (${proxy_types[*]// /, }):"
+	print_c 2 "${msg[12]} (${proxy_types[*]// /, }):" #"\nAggiorna proxy"
 	
 	if [ ! -s "$path_tmp/proxy_list.txt" ]
 	then
@@ -538,17 +584,17 @@ function new_ip_proxy {
 
 	    if check_speed "$ip_server_url"
 	    then
-		print_c 4 "\nProxy attivato: $http_proxy"
+		display_proxy
 		break
 
 	    elif [ ! -s "$path_tmp/proxy_list.txt" ]
 	    then
-		print_c 3 "Proxy attualmente non disponibile: proxy disattivato"
+		print_c 3 "${msg[13]}" #"Proxy attualmente non disponibile: proxy disattivato"
 		break
 	    fi
 	    
 	else
-	    print_c 3 "Tipo di proxy attualmente non disponibile: proxy disattivato"
+	    print_c 3 "${msg[13]}" #"Proxy attualmente non disponibile: proxy disattivato"
 	    break
 	fi
     done
@@ -561,13 +607,13 @@ function new_ip_proxy {
 
 function update_prog {
     local pwd_old="$PWD"
-    header_box "Aggiornamento di $PROG ..."
+    header_box "${msg[14]}" #"Aggiornamento di $PROG ..."
     
     cd /tmp
 
     wget -T $max_waiting "$url_update"
 
-    print_c 4 "Installazione di $PROG in /usr/local/bin/ ..."
+    print_c 4 "${msg[15]}" #"Installazione di $PROG in /usr/local/bin/ ..."
     archive="${url_update##*\/}"
     tar -xzf "$archive"
     rm -f "$archive"*
@@ -575,20 +621,31 @@ function update_prog {
     cd "${archive%.tar.gz}"
     chmod +x $prog
 
-    mv $prog /usr/local/bin/ && print_c 1 "Aggiornamento completato." ||
-	   ( sudo mv $prog /usr/local/bin/ && print_c 1 "Aggiornamento completato." ) ||
-		    ( echo -n "(Root)" && su -c "mv $prog /usr/local/bin/" && print_c 1 "Aggiornamento completato." ) ||
-			    print_c 3 "Aggiornamento automatico non riuscito"
+    mv $prog /usr/local/bin/ && print_c 1 "${msg[16]}" || #"Aggiornamento completato." ||
+	   ( sudo mv $prog /usr/local/bin/ && print_c 1 "${msg[16]}" ) || #"Aggiornamento completato." ) ||
+		    ( echo -n "(Root)" && su -c "mv $prog /usr/local/bin/" && print_c 1 "${msg[16]}" ) || #"Aggiornamento completato." ) ||
+			    print_c 3 "${msg[17]}" #"Aggiornamento automatico non riuscito"
     echo
     cd "$pwd_old"
 }
 
 function usage {
-    print_c 4 "Uso (l'ordine degli argomenti non è importante):"
-    echo -e "\t$prog [opzioni] [comando ... \"comando con argomenti\"]
+    if [[ "${LANGUAGE}${LANG}" =~ (it|IT) ]]
+    then
+	print_c 4 "Uso (l'ordine degli argomenti non è importante):"
+	echo -e "\t[source|.] $prog [opzioni] [comandi|programmi]
 "
-    print_c 4 "Opzioni:"
-    echo -e "-h,	--help		      Manuale di ZigzagProxy
+	print_c 4 "[source|.]:"
+	echo -e "È possibile attivare/disattivare un proxy per tutti
+i programmi/comandi avviati dallo stesso terminale: 
+'source' (abbreviato con un punto, deve essere sempre 
+inserito PRIMA del comando) 'globalizza' la variabile 
+'http_proxy', rendendola attiva per tutte le applicazioni
+avviate dal terminale dopo ZigzagProxy.
+"
+	
+	print_c 4 "Opzioni:"
+	echo -e "-h,	--help		      Manuale di ZigzagProxy
 
         --ip                  Indirizzo IP attuale
 
@@ -596,12 +653,88 @@ function usage {
 	
 -d      --disable             Disabilita il proxy
 	
--t      --transparent
--a      --anonymous
--e      --elite               Seleziona il tipo di proxy: Transparent, Anonymous, Elite
+-t      --transparent         Seleziona il tipo di proxy 
+-a      --anonymous           automatico da attivare:
+-e      --elite               Transparent, Anonymous, Elite
+
+-p PROXY, -pPROXY 	      [-p|--proxy=] permette di attivare 
+        --proxy=PROXY         un PROXY scelto dall'utente
+
+-r      --reconnect           Forza la riconnessione del modem 
+                              (funziona solo per pochi modelli)
+"
+	print_c 4 "\nComandi o programmi:"
+	echo -e "Il programma o i comandi da avviare con proxy attivo. 
+In presenza di argomenti o, comunque, di spazi, 
+è necessario racchiudere il comando fra le 
+virgolette o gli apici singoli.
+"
+	print_c 4 "\nNote:"
+	echo -e "ZigzagProxy può attivare un proxy anche 
+per Chrome/Chromium. Per Firefox, verificata 
+la disponibilità e attivabilità di un proxy, 
+si consiglia di seguire le seguenti istruzioni: 
+https://www.wikihow.it/Usare-un-Server-Proxy-in-Firefox
+"
+
+	print_c 4 "Copyright (C):"
+	echo -e "Gianluca Zoni <zoninoz@inventati.org>, 2012\n"
+
+	print_c 4 "Licenza:"
+	echo -e "GNU/GPL v.3 o successive: http://www.gnu.org/licenses/\n"
+
+    else
+	print_c 4 "Usage (the order of the topics is not important):"
+	echo -e "\t[source |.] zproxy [options] [commands | programs]\n"
+
+	print_c 4 "[Source |.]:"
+	echo -e "You can activate/deactivate a proxy for all
+programs/commands started from the same terminal:
+'source' (abbreviated with a dot, must always be
+inserted BEFORE the command) 'globalizes' the variable
+'http_proxy', making it active for all commands/programs
+started from the terminal after ZigzagProxy.\n"
 	
--r      --reconnect           Forza la riconnessione del modem (funziona solo per pochi modelli)
-" 
+	print_c 4 "Options:"
+	echo -e "
+-h,     --help                ZigzagProxy Manual
+
+        --ip                  Current IP address
+
+-u      --update              Update ZigzagProxy
+
+-d      --disable             Disable the proxy
+
+-t      --transparent         Select the type of automatic
+-a      --anonymous           proxy to activate:
+-e      --elite               Transparent, Anonymous, Elite
+
+-p PROXY, -pPROXY             [-p|--proxy=] allows to activate
+	--proxy=PROXY         a PROXY chosen by the user
+
+-r      --reconnect           Forces the modem to be reconnected
+	                      (works only for some models)\n"
+
+	print_c 4 "Commands or programs:"
+	echo -e "The program or commands to be started with active proxy.
+In the presence of arguments or, in any case, of spaces,
+it is necessary to enclose the command between 
+quotes or single quotes.\n"
+
+
+	print_c 4 "Note:"
+	echo -e "ZigzagProxy can also activate a proxy
+for Chrome/Chromium. For Firefox, verified
+the availability and activability of a proxy,
+we recommend the instructions below:
+https://www.wikihow.com/Enter-Proxy-Settings-in-Firefox\n"
+
+	print_c 4 "Copyright (C):"
+	echo -e "Gianluca Zoni <zoninoz@inventati.org>, 2012\n"
+
+	print_c 4 "License:"
+	echo -e "GNU/GPL v.3 or later: http://www.gnu.org/licenses/\n"
+    fi
 }
 
 
@@ -665,12 +798,26 @@ then
 	    --ip)
 		ip=true
 		;;
+	    -p)
+		if [[ "${args[i+1]}" =~ ^([0-9.:]+)$ ]]
+		then
+		    set_proxy "${args[i+1]}"
+		    display_proxy
+		    unset args[i+1]
+		fi
+		;;
 	    '')
 		;;
 	    *)
 		if command -v "${args[i]%% *}" &>/dev/null
 		then
 		    cmds+=( "${args[i]}" )
+
+		elif [[ "${args[i]}" =~ ^\-(p|\-proxy=)([0-9.:]+)$ ]]
+		then
+		    set_proxy "${BASH_REMATCH[2]}"
+		    display_proxy
+
 		else
 		    usage
 		    exit 1
@@ -690,7 +837,7 @@ then
     
     $update && update_prog
     $reconnect && new_ip_router
-    $disable_proxy && unset_proxy && print_c 1 "Proxy disattivato\n"
+    $disable_proxy && unset_proxy && print_c 1 "${msg[18]}" #"Proxy disattivato\n"
 
     if $transparent ||
 	    $anonymous ||
