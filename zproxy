@@ -666,6 +666,7 @@ then
 	    $anonymous ||
 	    $elite
     then
+	header_box "Attivazione proxy: ${proxy_types[*]}"
 	new_ip_proxy
     fi
 
