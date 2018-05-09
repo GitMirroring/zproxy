@@ -61,7 +61,7 @@ avviate dal terminale dopo ZigzagProxy.
 	
  Opzioni:
 ----------
--h,	--help		      Manuale di ZigzagProxy
+-h 	--help		      Manuale di ZigzagProxy
 
         --ip                  Indirizzo IP attuale
 
