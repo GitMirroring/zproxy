@@ -38,7 +38,7 @@ that allow a download speed higher than a default value
     
 
 
- Usage (the order of the topics is not important):
+ Usage (the order of the arguments is not important):
 ---------------------------------------------------
 
 	[source |.] zproxy [options] [commands | programs]
