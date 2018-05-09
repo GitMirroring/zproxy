@@ -276,7 +276,6 @@ function my_ip {
     # myip=$(wget -qO- \
     # 		checkip.dyndns.org |
     # 		  sed -e 's/.*Current IP Address: //' -e 's/<.*$//')
-
     print_c 4 "Indirizzo IP:"
     wget -qO- "$ip_server_url"
     echo
@@ -284,6 +283,8 @@ function my_ip {
 
 
 function new_ip_router {
+    header_box "Riconnessione del modem (cambio indirizzo IP)"
+    
     if [ -s $credentials ]
     then
 	USER=$(awk '{print $1}' "$credentials")
@@ -494,6 +495,8 @@ function check_speed {
 }
 
 function new_ip_proxy {
+    header_box "Attivazione proxy: ${proxy_types[*]}"
+    
     export LANG="$prog_lang"
     export LANGUAGE="$prog_lang"
     
@@ -666,7 +669,6 @@ then
 	    $anonymous ||
 	    $elite
     then
-	header_box "Attivazione proxy: ${proxy_types[*]}"
 	new_ip_proxy
     fi
 
