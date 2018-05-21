@@ -666,8 +666,6 @@ function update_prog {
 function get_firefox_profile {
     local path
 
-    mkdir -p "$firefox_profile_path"
-
     path=$(grep -A1 \
 		'IsRelative=1' \
 		"$HOME/.mozilla/firefox/profiles.ini" |
@@ -676,9 +674,12 @@ function get_firefox_profile {
 
     if [ -s "${path}/prefs.js" ]
     then
+	mkdir -p "$firefox_profile_path"
 	cp -rf "${path}"/* "$firefox_profile_path"
-	#	chmod 777 "$firefox_profile_path"/extensions/*
 	sed -i -r "s|${path}|$firefox_profile_path|g" "$firefox_profile_path"/extensions.ini
+
+	# firefox_profile_path="$path"
+	# cp "${path}/prefs.js" "${path}/prefs.js.bak" 
     fi	
 }
 
@@ -687,11 +688,13 @@ function add_firefox_proxy {
 user_pref(\"network.proxy.http\", \"${http_proxy%:*}\");
 user_pref(\"network.proxy.http_port\", ${http_proxy#*:});
 user_pref(\"network.proxy.type\", 1);
-" >"$firefox_profile_path"/prefs.js
+" >>"$firefox_profile_path"/prefs.js
 }
 
 function del_firefox_proxy {
     rm -fr "$firefox_profile_path"
+
+#    mv "$firefox_profile_path/prefs.js.bak" "$firefox_profile_path/prefs.js" 
 }
 
 function usage {
@@ -913,7 +916,7 @@ then
 	then
 	    get_firefox_profile
 	    add_firefox_proxy
-	    ${cmd%% *} --profile "$firefox_profile_path" ${cmd#* }
+	    ${cmd%% *} --profile "$firefox_profile_path" ${cmd#* } 
 	    del_firefox_proxy
 	    
 	else
