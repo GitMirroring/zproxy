@@ -62,6 +62,8 @@ user_language="$LANGUAGE"
 prog_lang='en_US.UTF-8:en'
 
 ip_server_url='http://indirizzo-ip.com/ip.php'
+#firefox_profile_path=/tmp/zproxy
+firefox_profile_path=$HOME/.mozilla/firefox/zproxy
 
 ## testing:
 # export LANG="$prog_lang"
@@ -661,6 +663,37 @@ function update_prog {
     fi
 }
 
+function get_firefox_profile {
+    local path
+
+    mkdir -p "$firefox_profile_path"
+
+    path=$(grep -A1 \
+		'IsRelative=1' \
+		"$HOME/.mozilla/firefox/profiles.ini" |
+		  tail -n1)
+    path="${HOME}/.mozilla/firefox/${path#Path=}"
+
+    if [ -s "${path}/prefs.js" ]
+    then
+	cp -rf "${path}"/* "$firefox_profile_path"
+	#	chmod 777 "$firefox_profile_path"/extensions/*
+	sed -i -r "s|${path}|$firefox_profile_path|g" "$firefox_profile_path"/extensions.ini
+    fi	
+}
+
+function add_firefox_proxy {
+    echo -e "
+user_pref(\"network.proxy.http\", \"${http_proxy%:*}\");
+user_pref(\"network.proxy.http_port\", ${http_proxy#*:});
+user_pref(\"network.proxy.type\", 1);
+" >"$firefox_profile_path"/prefs.js
+}
+
+function del_firefox_proxy {
+    rm -fr "$firefox_profile_path"
+}
+
 function usage {
     if [[ "${LANGUAGE}${LANG}" =~ (it|IT) ]]
     then
@@ -703,10 +736,7 @@ virgolette o gli apici singoli.
 "
 	print_c 4 "\nNote:"
 	echo -e "ZigzagProxy può attivare un proxy anche 
-per Chrome/Chromium. Per Firefox, verificata 
-la disponibilità e attivabilità di un proxy, 
-si consiglia di seguire le seguenti istruzioni: 
-https://www.wikihow.it/Usare-un-Server-Proxy-in-Firefox
+per Chrome/Chromium and Firefox. 
 "
 
 	print_c 4 "Copyright (C):"
@@ -756,10 +786,7 @@ quotes or single quotes.\n"
 
 	print_c 4 "Note:"
 	echo -e "ZigzagProxy can also activate a proxy
-for Chrome/Chromium. For Firefox, verified
-the availability and activability of a proxy,
-we recommend the instructions below:
-https://www.wikihow.com/Enter-Proxy-Settings-in-Firefox\n"
+for Chrome/Chromium and Firefox.\n"
 
 	print_c 4 "Copyright (C):"
 	echo -e "Gianluca Zoni <zoninoz@inventati.org>, 2012\n"
@@ -882,9 +909,19 @@ then
 
     for cmd in "${cmds[@]}"
     do
-	$cmd
+	if [[ "${cmd%% *}" =~ (firefox|iceweasel|conkeror) ]]
+	then
+	    get_firefox_profile
+	    add_firefox_proxy
+	    ${cmd%% *} --profile "$firefox_profile_path" ${cmd#* }
+	    del_firefox_proxy
+	    
+	else
+	    $cmd
+	fi
     done
     
 else
     usage
 fi
+
