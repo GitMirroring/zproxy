@@ -93,6 +93,7 @@ then
     msg[18]="Proxy disattivato\n"
     msg[19]="Lista di ricerca proxy"
     msg[20]="ZigzagProxy già aggiornato all'ultima versione\n"
+    msg[21]="non esiste"
     
 else
     msg[0]="IP address:"
@@ -116,6 +117,7 @@ else
     msg[18]="Proxy disabled\n"
     msg[19]="Proxy search list"
     msg[20]="ZigzagProxy already updated to the latest version\n"
+    msg[21]="does not exist"
 fi
 
 
@@ -912,15 +914,21 @@ then
 
     for cmd in "${cmds[@]}"
     do
-	if [[ "${cmd%% *}" =~ (firefox|iceweasel|conkeror) ]]
+	if command -v "${cmd%% *}" &>/dev/null
 	then
-	    get_firefox_profile
-	    add_firefox_proxy
-	    ${cmd%% *} --profile "$firefox_profile_path" ${cmd#* } 
-	    del_firefox_proxy
+	    if [[ "${cmd%% *}" =~ (firefox|iceweasel|conkeror) ]]
+	    then
+		get_firefox_profile
+		add_firefox_proxy
+		${cmd%% *} --profile "$firefox_profile_path" ${cmd#* } 
+		del_firefox_proxy
+		
+	    else
+		$cmd
+	    fi
 	    
 	else
-	    $cmd
+	    print_c 3 "${cmd%% *} ${msg[21]}"
 	fi
     done
     
