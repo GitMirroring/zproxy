@@ -667,11 +667,11 @@ function update_prog {
 
 function get_firefox_profile {
     firefox_profile_path=$(grep -A1 \
-		'IsRelative=1' \
-		"$HOME/.mozilla/firefox/profiles.ini" |
-		  tail -n1)
-    firefox_profile_path="${HOME}/.mozilla/firefox/${path#Path=}"
-
+				'IsRelative=1' \
+				"$HOME/.mozilla/firefox/profiles.ini" |
+				  tail -n1)
+    firefox_profile_path="${HOME}/.mozilla/firefox/${firefox_profile_path#Path=}"
+    
     if [ -s "$firefox_profile_path/prefs.js" ]
     then
 	mkdir -p "$firefox_profile_path_bak"
@@ -690,7 +690,7 @@ function add_firefox_proxy {
 user_pref(\"network.proxy.http\", \"${http_proxy%:*}\");
 user_pref(\"network.proxy.http_port\", ${http_proxy#*:});
 user_pref(\"network.proxy.type\", 1);
-" >>"$firefox_profile_path"/prefs.js 
+" >>"$firefox_profile_path"/prefs.js
 }
 
 function del_firefox_proxy {
