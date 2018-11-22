@@ -63,7 +63,7 @@ prog_lang='en_US.UTF-8:en'
 
 ip_server_url='http://indirizzo-ip.com/ip.php'
 #firefox_profile_path=/tmp/zproxy
-firefox_profile_path=$HOME/.mozilla/firefox/zproxy
+firefox_profile_path_bak=$HOME/.mozilla/firefox/zproxy
 
 ## testing:
 # export LANG="$prog_lang"
@@ -666,19 +666,19 @@ function update_prog {
 }
 
 function get_firefox_profile {
-    local path
-
-    path=$(grep -A1 \
+    firefox_profile_path=$(grep -A1 \
 		'IsRelative=1' \
 		"$HOME/.mozilla/firefox/profiles.ini" |
 		  tail -n1)
-    path="${HOME}/.mozilla/firefox/${path#Path=}"
+    firefox_profile_path="${HOME}/.mozilla/firefox/${path#Path=}"
 
-    if [ -s "${path}/prefs.js" ]
+    if [ -s "$firefox_profile_path/prefs.js" ]
     then
-	mkdir -p "$firefox_profile_path"
-	cp -rf "${path}"/* "$firefox_profile_path"
-	sed -i -r "s|${path}|$firefox_profile_path|g" "$firefox_profile_path"/extensions.ini
+	mkdir -p "$firefox_profile_path_bak"
+	# cp -rf "${path}"/* "$firefox_profile_path"
+	# sed -i -r "s|${path}|$firefox_profile_path|g" "$firefox_profile_path"/extensions.ini
+
+	cp -rf "$firefox_profile_path"/prefs.js "$firefox_profile_path_bak"
 
 	# firefox_profile_path="$path"
 	# cp "${path}/prefs.js" "${path}/prefs.js.bak" 
@@ -690,12 +690,14 @@ function add_firefox_proxy {
 user_pref(\"network.proxy.http\", \"${http_proxy%:*}\");
 user_pref(\"network.proxy.http_port\", ${http_proxy#*:});
 user_pref(\"network.proxy.type\", 1);
-" >>"$firefox_profile_path"/prefs.js
+" >>"$firefox_profile_path"/prefs.js 
 }
 
 function del_firefox_proxy {
-    rm -fr "$firefox_profile_path"
-
+    mv "$firefox_profile_path_bak/prefs.js" "$firefox_profile_path/prefs.js"
+    rm -fr "$firefox_profile_path_bak"
+    
+    
 #    mv "$firefox_profile_path/prefs.js.bak" "$firefox_profile_path/prefs.js" 
 }
 
@@ -919,13 +921,21 @@ then
 	then
 	    if [[ "${cmd%% *}" =~ (firefox|iceweasel|conkeror) ]]
 	    then
-		get_firefox_profile
-		add_firefox_proxy
+		if [ -n "$http_proxy" ]
+		then
+		    get_firefox_profile
+		    add_firefox_proxy
+		fi
+		
 		urls=( $cmd )
 		unset urls[0]
 
-		${cmd%% *} --profile "$firefox_profile_path" ${urls[@]}
-		del_firefox_proxy
+		${cmd%% *} ${urls[@]} #--profile "$firefox_profile_path"
+
+		if [ -n "$http_proxy" ]
+		then
+		    del_firefox_proxy
+		fi
 		
 	    else
 		$cmd
