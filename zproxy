@@ -876,7 +876,8 @@ then
 		if command -v "${args[i]%% *}" &>/dev/null
 		then
 		    cmds+=( "${args[i]}" )
-
+		    unset args[i]
+		    
 		elif [[ "${args[i]}" =~ ^\-(p|\-proxy=)([0-9.:]+)$ ]]
 		then
 		    set_proxy "${BASH_REMATCH[2]}"
