@@ -921,7 +921,10 @@ then
 	    then
 		get_firefox_profile
 		add_firefox_proxy
-		${cmd%% *} --profile "$firefox_profile_path" ${cmd#* } 
+		urls=( $cmd )
+		unset urls[0]
+
+		${cmd%% *} --profile "$firefox_profile_path" ${urls[@]}
 		del_firefox_proxy
 		
 	    else
