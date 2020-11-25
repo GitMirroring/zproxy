@@ -32,6 +32,7 @@
 
 prog="zproxy"
 proxy_list_sources=(
+    https://proxyscrape.com/free-proxy-list
     https://ip-adress.com/proxy_list/
     http://proxy-list.org/en/index.php
 )
@@ -366,9 +367,49 @@ function set_proxy {
 }
 
 ## servizi proxy:
+function _proxyscrape {
+    local yes_no
+    unset http_proxy https_proxy
+
+    if [ "$proxy_ssl" == true ]
+    then
+        yes_no=yes
+        print_c 2 "HTTPS proxy"
+    else
+        yes_no=no
+    fi
+
+    if [ -n "${proxy_types[*]}" ] &&
+           (( ${#proxy_types[*]} == 1 ))
+    then
+        proxy_type="${proxy_types[0]}"
+        
+    elif [ -z "${proxy_types[*]}" ] ||
+             (( ${#proxy_types[*]} == 0 ))
+    then
+        proxy_type=Transparent
+        
+    else
+        proxy_type=All
+    fi
+    
+    wget "https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all&ssl=${yes_no}&anonymity=${proxy_type}&simplified=true" \
+         -qO- \
+         -o /dev/null |
+        tr -d '\r' |
+        sed -r "s|(.+)|\1:$proxy_type|g" > "$path_tmp/proxy_list.txt" 
+    
+    [ -s "$path_tmp/proxy_list.txt" ] && return 0 || return 1
+}
+
 function _ip_adress {
     local proxy_regex
     ## ip-adress.com
+    wget -q -t 1 -T 20                              \
+	 --user-agent="$user_agent"                 \
+	 ${proxy_list_sources[1]}                   \
+	 -O "$path_tmp/proxy_page.html"             \
+	 -o /dev/null
 
     for proxy_type in ${proxy_types[*]}
     do
@@ -394,7 +435,12 @@ function _ip_adress {
 function _proxy_list {
     #### attualmente non ancora integrata nel più recente sistema
     ## proxy-list.org
-    
+    wget -q -t 1 -T 20                              \
+	 --user-agent="$user_agent"                 \
+	 ${proxy_list_sources[2]}                   \
+	 -O "$path_tmp/proxy_page.html"             \
+	 -o /dev/null
+
     for proxy_type in ${proxy_types[*]}
     do
 	html=$(grep -B 4 "${proxy_type}" "$path_tmp/proxy_page.html" |grep class)
@@ -416,24 +462,30 @@ function _proxy_list {
 }
 
 function get_proxy_list {
-    wget -q -t 1 -T 20                              \
-	 --user-agent="$user_agent"                 \
-	 ${proxy_list_sources[0]}                   \
-	 -O "$path_tmp/proxy_page.html"             \
-	 -o /dev/null
-
     print_c 4 "${msg[19]}: ${proxy_list_sources[0]}" #"Ricerca lista proxy"
+    _proxyscrape
 
-
-    if [ -s "$path_tmp/proxy_page.html" ]
+    if [ ! -s "$path_tmp/proxy_list.txt" ]
     then
-	_ip_adress
-    else
 	print_c 3 "${msg[4]}" #"Proxy non disponibili"
     fi
 }
 
+# function get_proxy_list {    
+#     print_c 4 "$(gettext "Proxy list search") %s: %s" "$proxy_server" "${list_proxy_url[$proxy_server]}" 
+
+#     $proxy_server
+#     if [ ! -s "$path_tmp/proxy_list.txt" ]
+#     then
+# 	print_c 3 "$(gettext "Proxy not available, please try again later")" 
+# 	break
+#     fi
+# }
+
+
 function get_proxy {
+    [ -s "$path_tmp/proxy_list.txt" ] || return 1
+    
     declare -n ref_address="$1"
     declare -n ref_type="$2"
     local regex=$(tr ' ' '|' <<< "${proxy_types[*]}")
@@ -444,6 +496,8 @@ function get_proxy {
     [[ "$proxy_line" =~ Anonymous ]] && ref_type="Anonymous"
     [[ "$proxy_line" =~ Transparent ]] && ref_type="Transparent"
     [[ "$proxy_line" =~ Elite ]] && ref_type="Elite"
+
+    [ -z "${ref_type}" ] && ref_type=All
     
     ref_address="${proxy_line%:${ref_type}*}"
 }
@@ -552,7 +606,7 @@ function new_ip_proxy {
     export LANG="$prog_lang"
     export LANGUAGE="$prog_lang"
     
-    rm -f "$path_tmp/proxy.tmp" "$path_tmp/cookies.zdl"
+    rm -f "$path_tmp/proxy.tmp" "$path_tmp/cookies.zdl" "$path_tmp/proxy_list.txt" 
 
     ##########################################
     ## tipi di proxy: Anonymous Transparent Elite
@@ -711,9 +765,9 @@ function usage {
 	echo -e "È possibile attivare/disattivare un proxy per tutti
 i programmi/comandi avviati dallo stesso terminale: 
 'source' (abbreviato con un punto, deve essere sempre 
-inserito PRIMA del comando) 'globalizza' la variabile 
-'http_proxy', rendendola attiva per tutte le applicazioni
-avviate dal terminale dopo ZigzagProxy.
+inserito PRIMA del comando) 'globalizza' le variabili 
+'http_proxy' e 'https_proxy', rendendole attive per tutte 
+le applicazioni avviate dal terminale dopo ZigzagProxy.
 "
 	
 	print_c 4 "Opzioni:"
@@ -724,6 +778,8 @@ avviate dal terminale dopo ZigzagProxy.
 -u      --update              Aggiorna ZigzagProxy
 	
 -d      --disable             Disabilita il proxy
+
+-s      --ssl                 Proxy HTTPS (ssl)
 	
 -t      --transparent         Seleziona il tipo di proxy 
 -a      --anonymous           automatico da attivare:
@@ -760,9 +816,10 @@ per Chrome/Chromium and Firefox.
 	echo -e "You can activate/deactivate a proxy for all
 programs/commands started from the same terminal:
 'source' (abbreviated with a dot, must always be
-inserted BEFORE the command) 'globalizes' the variable
-'http_proxy', making it active for all commands/programs
-started from the terminal after ZigzagProxy.\n"
+inserted BEFORE the command) 'globalizes' the variables
+'http_proxy' and 'https_proxy', making it active 
+for all commands/programs started from the terminal 
+after ZigzagProxy.\n"
 	
 	print_c 4 "Options:"
 	echo -e "
@@ -773,6 +830,8 @@ started from the terminal after ZigzagProxy.\n"
 -u      --update              Update ZigzagProxy
 
 -d      --disable             Disable the proxy
+
+-s      --ssl                 HTTPS proxy (ssl)
 
 -t      --transparent         Select the type of automatic
 -a      --anonymous           proxy to activate:
@@ -842,6 +901,9 @@ then
 		;;
 	    -d | --disable)
 		disable_proxy=true
+		;;
+	    -s | --ssl)
+		proxy_ssl=true
 		;;
 	    -t | --transparent)
 		transparent=true
@@ -921,7 +983,7 @@ then
 	then
 	    if [[ "${cmd%% *}" =~ (firefox|iceweasel|conkeror) ]]
 	    then
-		if [ -n "$http_proxy" ]
+		if [ -n "${http_proxy}${https_proxy}" ]
 		then
 		    get_firefox_profile
 		    add_firefox_proxy
@@ -932,7 +994,7 @@ then
 
 		${cmd%% *} ${urls[@]} #--profile "$firefox_profile_path"
 
-		if [ -n "$http_proxy" ]
+		if [ -n "${http_proxy}${https_proxy}" ]
 		then
 		    del_firefox_proxy
 		fi

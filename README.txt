@@ -49,9 +49,9 @@ that allow a download speed higher than a default value
 You can activate/deactivate a proxy for all
 programs/commands started from the same terminal:
 'source' (abbreviated with a dot, must always be
-inserted BEFORE the command) 'globalizes' the variable
-'http_proxy', making it active for all commands/programs
-started from the terminal after ZigzagProxy.
+inserted BEFORE the command) 'globalizes' the variables
+'http_proxy' and 'https_proxy', making it active for all
+commands/programs started from the terminal after ZigzagProxy.
 
 
  Options:
