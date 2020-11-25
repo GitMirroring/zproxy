@@ -326,35 +326,35 @@ function my_ip {
     echo
 }
 
-function new_ip_router {
-    header_box "${msg[1]}" #"Riconnessione del modem (cambio indirizzo IP)"
+# function new_ip_router {
+#     header_box "${msg[1]}" #"Riconnessione del modem (cambio indirizzo IP)"
     
-    if [ -s $credentials ]
-    then
-	USER=$(awk '{print $1}' "$credentials")
-	PASSWD=$(awk '{print $2}' "$credentials")
+#     if [ -s $credentials ]
+#     then
+# 	USER=$(awk '{print $1}' "$credentials")
+# 	PASSWD=$(awk '{print $2}' "$credentials")
 
-	my_ip
+# 	my_ip
 	
-	print_c 1 "${msg[2]}" #"Cambio indirizzo IP..."
-	wget --http-passwd=$PASSWD    \
-	     --http-user=$USER        \
-	     192.168.0.1/stanet.stm   \
-	     -O- &>/dev/null
+# 	print_c 1 "${msg[2]}" #"Cambio indirizzo IP..."
+# 	wget --http-passwd=$PASSWD    \
+# 	     --http-user=$USER        \
+# 	     192.168.0.1/stanet.stm   \
+# 	     -O- &>/dev/null
 
-	wget --http-passwd=$PASSWD       \
-	     --http-user=$USER           \
-	     --post-data="disconnect=1"  \
-	     192.168.0.1/cgi-bin/statusprocess.exe \
-	     -O- &>/dev/null
-	echo
+# 	wget --http-passwd=$PASSWD       \
+# 	     --http-user=$USER           \
+# 	     --post-data="disconnect=1"  \
+# 	     192.168.0.1/cgi-bin/statusprocess.exe \
+# 	     -O- &>/dev/null
+# 	echo
 	
-	my_ip
-    else
-	print_c 3 "${msg[3]}" #"Funzione disattivata: non esiste il file di configurazione $credentials"
-    fi
+# 	my_ip
+#     else
+# 	print_c 3 "${msg[3]}" #"Funzione disattivata: non esiste il file di configurazione $credentials"
+#     fi
 
-}
+# }
 
 function unset_proxy {
     unset http_proxy https_proxy
@@ -788,8 +788,6 @@ le applicazioni avviate dal terminale dopo ZigzagProxy.
 -p PROXY, -pPROXY 	      [-p|--proxy=] permette di attivare 
         --proxy=PROXY         un PROXY scelto dall'utente
 
--r      --reconnect           Forza la riconnessione del modem 
-                              (funziona solo per pochi modelli)
 "
 	print_c 4 "\nComandi o programmi:"
 	echo -e "Il programma o i comandi da avviare con proxy attivo. 
@@ -840,9 +838,7 @@ after ZigzagProxy.\n"
 -p PROXY, -pPROXY             [-p|--proxy=] allows to activate
 	--proxy=PROXY         a PROXY chosen by the user
 
--r      --reconnect           Forces the modem to be reconnected
-	                      (works only for some models)\n"
-
+"
 	print_c 4 "Commands or programs:"
 	echo -e "The program or commands to be started with active proxy.
 In the presence of arguments or, in any case, of spaces,
@@ -920,9 +916,9 @@ then
 		[[ "${proxy_types[*]}" =~ Elite ]] ||
 		    proxy_types+=( Elite )
 		;;
-	    -r | --reconnect)
-		reconnect=true
-		;;
+	    # -r | --reconnect)
+	    #     reconnect=true
+	    #     ;;
 	    --ip)
 		ip=true
 		;;
@@ -965,7 +961,7 @@ then
     "$help" && usage	
     
     $update && update_prog
-    $reconnect && new_ip_router
+    # $reconnect && new_ip_router
     $disable_proxy && unset_proxy && print_c 1 "${msg[18]}" #"Proxy disattivato\n"
 
     if $transparent ||
