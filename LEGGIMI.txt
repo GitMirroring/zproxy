@@ -68,7 +68,9 @@ avviate dal terminale dopo ZigzagProxy.
 -u      --update              Aggiorna ZigzagProxy
 	
 -d      --disable             Disabilita il proxy
-	
+
+-s      --ssl                 Proxy HTTPS (ssl)
+
 -t      --transparent         Seleziona il tipo di proxy 
 -a      --anonymous           automatico da attivare:
 -e      --elite               Transparent, Anonymous, Elite
@@ -76,8 +78,6 @@ avviate dal terminale dopo ZigzagProxy.
 -p PROXY, -pPROXY 	      [-p|--proxy=] permette di attivare 
         --proxy=PROXY         un PROXY scelto dall'utente
 
--r      --reconnect           Forza la riconnessione del modem 
-                              (funziona solo per pochi modelli)
 
  Comandi o programmi:
 ----------------------
@@ -90,9 +90,9 @@ virgolette o gli apici singoli.
  Esempi:
 -----------
 
-- verifica di attivazione proxy:
+- verifica di attivazione proxy HTTPS:
     zproxy --ip
-    zproxy -t "wget -qO- http://indirizzo-ip.com/ip.php"
+    zproxy -s -t "wget -qO- https://indirizzo-ip.com/ip.php"
 
 - attiva proxy per Chromium (Transparent o Anonymous):
     zproxy -t -a chromium

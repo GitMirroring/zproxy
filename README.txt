@@ -64,15 +64,14 @@ commands/programs started from the terminal after ZigzagProxy.
 
 -d      --disable             Disable the proxy
 
+-s      --ssl                 HTTPS proxy (ssl)
+
 -t      --transparent         Select the type of automatic
 -a      --anonymous           proxy to activate:
 -e      --elite               Transparent, Anonymous, Elite
 
 -p PROXY, -pPROXY             [-p|--proxy=] allows to activate
 	--proxy=PROXY         a PROXY chosen by the user
-
--r      --reconnect           Forces the modem to be reconnected
-	                      (works only for some models)
 
 
  Commands or programs:
@@ -86,9 +85,9 @@ quotes or single quotes.
  Examples:
 -----------
 
-- testing proxy activation:
+- testing proxy HTTPS activation:
     zproxy --ip
-    zproxy -t "wget -qO- http://indirizzo-ip.com/ip.php"
+    zproxy -s -t "wget -qO- https://indirizzo-ip.com/ip.php"
 
 - activate proxy for Chromium (Transparent or Anonymous):
     zproxy -t -a chromium
